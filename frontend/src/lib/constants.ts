@@ -30,6 +30,7 @@ export const ROUTES = {
   moderationPolicies: '/moderation/policies',
   live: '/live',
   liveStream: (id: string) => `/live/${id}`,
+  apiKeys: '/dashboard/api-keys',
 } as const;
 
 export const PAGE_SIZE_DEFAULT = 20;

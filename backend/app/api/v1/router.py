@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     alerts,
     analytics,
+    api_keys,
     audit,
     auth,
     live,
@@ -25,3 +26,4 @@ api_router.include_router(policies.router)
 api_router.include_router(webhooks.router)
 api_router.include_router(audit.router)
 api_router.include_router(alerts.router)
+api_router.include_router(api_keys.router)

@@ -6,6 +6,7 @@ from app.models.analytics import AnalyticsEvent, EventType
 from app.models.alert import LiveStream, Alert, StreamStatus, AlertSeverity
 from app.models.policy import Policy
 from app.models.webhook import WebhookEndpoint
+from app.models.api_key import ApiKey
 
 __all__ = [
     "Base",
@@ -16,4 +17,5 @@ __all__ = [
     "LiveStream", "Alert", "StreamStatus", "AlertSeverity",
     "Policy",
     "WebhookEndpoint",
+    "ApiKey",
 ]
