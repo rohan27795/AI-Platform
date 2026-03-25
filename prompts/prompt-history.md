@@ -103,3 +103,278 @@ Resolve these 19 merge conflicts across 4 files @Branch
 Resolve this merge conflict @Branch
 ---
 
+### 2026-03-25 00:00 UTC
+[Timestamp: 2026-03-25T00:00:00Z]
+[Prompt:]
+# Feature Enhancement: AI Agent Audit Logging System (Admin Portal)
+
+## Objective
+Enhance the Admin Portal by introducing a **dedicated AI Agent Audit logging system** that provides clear visibility into the activities performed by different backend agents.
+
+Currently, agent-level actions are not transparently tracked, making it difficult for administrators to understand:
+- Which agent performed an action
+- What operation was executed
+- When and why it was executed
+
+This feature will improve observability, traceability, and debugging capabilities of the AI-driven system.
+
+---
+
+## Existing State
+- Admin portal already contains:
+  - **Access Audit** tab
+  - **Agent Audit** tab (currently misused / unclear purpose)
+
+---
+
+## Required Changes
+
+### 1. Rename Existing Tab
+- Rename: Agent Audit → Moderation Audit
+- Ensure all references (frontend routes, backend APIs, labels, and permissions) are updated accordingly.
+
+---
+
+### 2. Introduce New Tab: "Agent Audit"
+Add a **new tab** named: Agent Audit
+
+Position:
+- Place it next to **Access Audit** and **Moderation Audit**
+
+---
+
+## 3. Agent Audit – Functional Requirements
+
+### Core Purpose
+Provide a **detailed log of all AI agent activities** in the system.
+
+### Each log entry must capture:
+
+- **Agent Name / ID**
+  - Example: `moderation-agent`, `classification-agent`, `video-analysis-agent`
+
+- **Action Type**
+  - Example:
+    - Content Moderation
+    - Classification
+    - Tagging
+    - Risk Scoring
+    - Metadata Extraction
+
+- **Description of Activity**
+  - Human-readable explanation of what the agent did
+
+- **Input Reference**
+  - Content ID / Video ID / Request ID
+
+- **Output Summary**
+  - Result produced by the agent (short summary, not full payload)
+
+- **Status**
+  - `SUCCESS`, `FAILED`, `IN_PROGRESS`
+
+- **Timestamp**
+  - When the action occurred
+
+- **Execution Time (ms)**
+  - Performance tracking
+
+- **Triggered By**
+  - System / User / Another Agent
+
+- **Correlation ID / Trace ID**
+  - To trace multi-agent workflows
+
+---
+
+## 4. Backend Requirements
+
+### Logging Framework
+- Introduce a centralized **Agent Logging Service**
+- Ensure all agents log their activities using a **standard logging schema**
+
+### Suggested Log Schema (JSON)
+```json
+{
+  "agent_id": "moderation-agent",
+  "action_type": "CONTENT_MODERATION",
+  "description": "Analyzed video for policy violations",
+  "input_ref": "video_12345",
+  "output_summary": "Flagged for violence",
+  "status": "SUCCESS",
+  "timestamp": "2026-03-25T10:30:00Z",
+  "execution_time_ms": 245,
+  "triggered_by": "system",
+  "trace_id": "abc-xyz-123"
+}
+```
+
+Storage
+Store logs in:
+Elasticsearch / OpenSearch (preferred for querying), OR
+Database table (if simpler implementation required)
+
+5. Frontend Requirements (Admin Portal)
+UI Features
+Table view with:
+Pagination
+Sorting
+Search
+Filters
+Agent Name
+Action Type
+Status
+Date Range
+
+Optional Enhancements
+Expandable row for full details
+JSON viewer for raw logs
+Trace view (group logs by trace_id)
+
+6. API Requirements
+
+Create new endpoints:
+
+Fetch Logs
+GET /api/admin/agent-audit
+
+Query params:
+
+agent_id
+status
+action_type
+start_date
+end_date
+page
+limit
+
+7. Integration Requirements
+All existing AI agents must be updated to:
+Use the centralized logging service
+Emit structured logs for every meaningful action
+Ensure:
+Minimal performance overhead
+Non-blocking logging (async preferred)
+
+8. Non-Functional Requirements
+Scalable for high-volume logging
+Secure (admin-only access)
+Resilient (logging failure should not break agent execution)
+
+9. Acceptance Criteria
+Admin can clearly see:
+What each agent is doing
+When it was done
+What outcome was produced
+Logs are:
+Searchable
+Filterable
+Consistent across all agents
+UI is intuitive and aligned with existing audit pages
+
+10. Expected Outcome
+
+A fully functional Agent Audit system that:
+
+Brings transparency to multi-agent workflows
+Helps in debugging and monitoring
+Enhances trust in AI-driven decision-making
+
+Notes for Implementation
+Follow existing project architecture and coding standards
+Reuse audit UI components where possible
+Keep the design modular for future extensions (e.g., agent performance analytics)
+
+---
+
+### 2026-03-25 12:00 UTC
+[Timestamp: 2026-03-25T12:00:00Z]
+[Prompt:]
+yes. do that as well.
+---
+
+### 2026-03-25 12:10 UTC
+[Timestamp: 2026-03-25T12:10:00Z]
+[Prompt:]
+     raise FastAPIError(
+backend-1   | fastapi.exceptions.FastAPIError: Prefix and path cannot be both empty (path operation: list_agent_audit_logs)
+backend-1 exited with code 1 (restarting)
+backend-1   | INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+backend-1   | INFO  [alembic.runtime.migration] Will assume transactional DDL.
+backend-1   | Seeding admin users...nfig   w Enable Watch
+backend-1   |   [skip]   admin@vidshield.ai already exists
+backend-1   |   [skip]   operator@vidshield.ai already exists
+backend-1   |
+backend-1   | Seeding complete.
+backend-1   | Traceback (most recent call last):
+backend-1   |   File "/usr/local/bin/uvicorn", line 8, in <module>
+backend-1   |     sys.exit(main())
+backend-1   |              ^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/click/core.py", line 1485, in __call__
+backend-1   |     return self.main(*args, **kwargs)
+backend-1   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/click/core.py", line 1406, in main
+backend-1   |     rv = self.invoke(ctx)
+backend-1   |          ^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/click/core.py", line 1269, in invoke
+backend-1   |     return ctx.invoke(self.callback, **ctx.params)
+backend-1   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/click/core.py", line 824, in invoke
+backend-1   |     return callback(*args, **kwargs)
+backend-1   |            ^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/main.py", line 410, in main
+backend-1   |     run(
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/main.py", line 577, in run
+backend-1   |     server.run()
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/server.py", line 65, in run
+backend-1   |     return asyncio.run(self.serve(sockets=sockets))
+backend-1   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+backend-1   |     return runner.run(main)
+backend-1   |            ^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+backend-1   |     return self._loop.run_until_complete(task)
+backend-1   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "uvloop/loop.pyx", line 1518, in uvloop.loop.Loop.run_until_complete
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/server.py", line 69, in serve
+backend-1   |     await self._serve(sockets)
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/server.py", line 76, in _serve
+backend-1   |     config.load()
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/config.py", line 434, in load
+backend-1   |     self.loaded_app = import_from_string(self.app)
+backend-1   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/uvicorn/importer.py", line 19, in import_from_string
+backend-1   |     module = importlib.import_module(module_str)
+backend-1   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "/usr/local/lib/python3.12/importlib/__init__.py", line 90, in import_module
+backend-1   |     return _bootstrap._gcd_import(name[level:], package, level)
+backend-1   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1   |   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+backend-1   |   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+backend-1   |   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+backend-1   |   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+backend-1   |   File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+backend-1   |   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+backend-1   |   File "/app/app/main.py", line 10, in <module>
+backend-1   |     from app.api.v1 import agent_audit
+backend-1   |   File "/app/app/api/v1/agent_audit.py", line 81, in <module>
+backend-1   |     router.include_router(_routes)
+backend-1   |   File "/usr/local/lib/python3.12/site-packages/fastapi/routing.py", line 1265, in include_router
+backend-1   |     raise FastAPIError(
+backend-1   | fastapi.exceptions.FastAPIError: Prefix and path cannot be both empty (path operation: list_agent_audit_logs)
+backend-1 exited with code 1 (restarting)
+---
+
+### 2026-03-25 14:00 UTC
+[Timestamp: 2026-03-25T14:00:00Z]
+[Prompt:]
+Where is the Agent audit tab. Icannot see the functionality added in the application admin page.
+---
+
+### 2026-03-25 17:10 UTC
+[Timestamp: 2026-03-25T17:10:00Z]
+[Prompt:]
+Still the agent auditing is not happening. I have processed few videos form different users. Nothing is visible in the Agent audit tab of admin.
+---
+
+

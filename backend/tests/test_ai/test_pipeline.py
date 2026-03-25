@@ -11,6 +11,7 @@ from unittest.mock import MagicMock
 import pytest
 
 import app.ai.graphs.video_analysis_graph as graph_module
+from app.services.agent_audit_service import AgentAuditLoggingService
 from app.ai.graphs.video_analysis_graph import run_video_analysis
 from app.ai.schemas import ModerationDecision, ModerationReport
 
@@ -78,6 +79,12 @@ def _make_shared_mock() -> MagicMock:
     mc = MagicMock()
     mc.chat.completions.create = _create
     return mc
+
+
+@pytest.fixture(autouse=True)
+def _noop_agent_audit_sync(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pipeline tests must not open a sync DB connection."""
+    monkeypatch.setattr(AgentAuditLoggingService, "log_sync", lambda self, event: None)
 
 
 def _inject_mock(mock_client: MagicMock) -> None:

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow, format } from 'date-fns';
 import {
   AlertTriangle,
+  Bot,
   CheckCircle,
   ChevronDown,
   ChevronRight,
@@ -51,7 +52,7 @@ interface ViolationDetail {
   severity: string | null;
 }
 
-interface AgentAuditEntry {
+interface ModerationAuditEntry {
   moderation_result_id: string;
   video_id: string;
   video_title: string;
@@ -67,6 +68,23 @@ interface AgentAuditEntry {
   reviewed_at: string | null;
   override_decision: string | null;
   override_at: string | null;
+  created_at: string;
+}
+
+/** Per-step AI pipeline audit row from GET /api/v1/admin/agent-audit */
+interface AgentActivityLog {
+  id: string;
+  agent_id: string;
+  action_type: string;
+  description: string;
+  input_ref: string;
+  output_summary: string | null;
+  status: 'SUCCESS' | 'FAILED' | 'IN_PROGRESS';
+  execution_time_ms: number | null;
+  triggered_by: string;
+  trace_id: string;
+  correlation_id: string | null;
+  event_timestamp: string | null;
   created_at: string;
 }
 
@@ -253,7 +271,7 @@ function AccessAuditTab() {
   );
 }
 
-// ── Agent Audit tab ───────────────────────────────────────────────────────────
+// ── Moderation Audit tab ─────────────────────────────────────────────────────
 
 function ViolationRow({ v, index }: { v: ViolationDetail; index: number }) {
   return (
@@ -301,7 +319,7 @@ function ViolationRow({ v, index }: { v: ViolationDetail; index: number }) {
   );
 }
 
-function AgentAuditRow({ entry }: { entry: AgentAuditEntry }) {
+function ModerationAuditRow({ entry }: { entry: ModerationAuditEntry }) {
   const [expanded, setExpanded] = useState(false);
 
   const statusColour =
@@ -416,20 +434,20 @@ function AgentAuditRow({ entry }: { entry: AgentAuditEntry }) {
   );
 }
 
-function AgentAuditTab() {
+function ModerationAuditTab() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(0);
   const limit = 50;
 
   const { data, isLoading } = useQuery({
-    queryKey: ['audit-agent', statusFilter, page],
+    queryKey: ['audit-moderation', statusFilter, page],
     queryFn: () => {
       const params = new URLSearchParams();
       if (statusFilter !== 'all') params.set('status', statusFilter);
       params.set('skip', String(page * limit));
       params.set('limit', String(limit));
-      return apiClient.get<{ items: AgentAuditEntry[]; total: number }>(
-        `/audit/agent?${params.toString()}`
+      return apiClient.get<{ items: ModerationAuditEntry[]; total: number }>(
+        `/audit/moderation?${params.toString()}`
       );
     },
   });
@@ -495,7 +513,7 @@ function AgentAuditTab() {
                   </TableRow>
                 )
               : data?.items.map((entry) => (
-                  <AgentAuditRow key={entry.moderation_result_id} entry={entry} />
+                  <ModerationAuditRow key={entry.moderation_result_id} entry={entry} />
                 ))}
           </TableBody>
         </Table>
@@ -519,6 +537,267 @@ function AgentAuditTab() {
   );
 }
 
+// ── Agent Audit (AI pipeline activity) ───────────────────────────────────────
+
+const AGENT_AUDIT_STATUS_OPTIONS = ['all', 'SUCCESS', 'FAILED', 'IN_PROGRESS'] as const;
+
+function AgentAuditStatusBadge({ status }: { status: AgentActivityLog['status'] }) {
+  const cls =
+    status === 'SUCCESS'
+      ? 'text-green-600 border-green-400'
+      : status === 'FAILED'
+        ? 'text-destructive border-destructive'
+        : 'text-amber-600 border-amber-400';
+  return (
+    <Badge variant="outline" className={cn('text-xs font-mono', cls)}>
+      {status}
+    </Badge>
+  );
+}
+
+function AgentAuditRow({ entry }: { entry: AgentActivityLog }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      <TableRow
+        className="cursor-pointer hover:bg-muted/40"
+        onClick={() => setExpanded((e) => !e)}
+      >
+        <TableCell className="w-8">
+          {expanded
+            ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+        </TableCell>
+        <TableCell>
+          <span className="text-sm font-mono">{entry.agent_id}</span>
+        </TableCell>
+        <TableCell>
+          <span className="text-xs font-mono">{entry.action_type}</span>
+        </TableCell>
+        <TableCell className="max-w-[220px]">
+          <span className="text-xs line-clamp-2" title={entry.description}>{entry.description}</span>
+        </TableCell>
+        <TableCell>
+          <span className="text-xs font-mono truncate max-w-[120px] block" title={entry.input_ref}>
+            {entry.input_ref}
+          </span>
+        </TableCell>
+        <TableCell>
+          <AgentAuditStatusBadge status={entry.status} />
+        </TableCell>
+        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+          {entry.execution_time_ms != null ? `${entry.execution_time_ms} ms` : '—'}
+        </TableCell>
+        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+          <span title={format(new Date(entry.created_at), 'PPpp')}>
+            {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
+          </span>
+        </TableCell>
+      </TableRow>
+      {expanded && (
+        <TableRow>
+          <TableCell colSpan={8} className="bg-muted/20 px-6 py-4">
+            <div className="space-y-3 text-sm">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <p><span className="text-muted-foreground">Triggered by:</span> {entry.triggered_by}</p>
+                <p className="font-mono text-xs break-all">
+                  <span className="text-muted-foreground">Trace ID:</span> {entry.trace_id}
+                </p>
+                {entry.correlation_id && (
+                  <p className="font-mono text-xs break-all sm:col-span-2">
+                    <span className="text-muted-foreground">Correlation ID:</span> {entry.correlation_id}
+                  </p>
+                )}
+                {entry.output_summary && (
+                  <p className="sm:col-span-2">
+                    <span className="text-muted-foreground">Output summary:</span> {entry.output_summary}
+                  </p>
+                )}
+                {entry.event_timestamp && (
+                  <p className="sm:col-span-2 text-xs text-muted-foreground">
+                    Event time: {format(new Date(entry.event_timestamp), 'PPpp')}
+                  </p>
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Raw record (JSON)</p>
+                <pre className="text-[11px] font-mono bg-muted/50 rounded-md p-3 overflow-x-auto max-h-64 overflow-y-auto">
+                  {JSON.stringify(entry, null, 2)}
+                </pre>
+              </div>
+            </div>
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  );
+}
+
+function AgentAuditTab() {
+  const [agentIdFilter, setAgentIdFilter] = useState('');
+  const [actionTypeFilter, setActionTypeFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = 50;
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: [
+      'audit-agent-activity',
+      agentIdFilter,
+      actionTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+      page,
+    ],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', String(limit));
+      if (agentIdFilter.trim()) params.set('agent_id', agentIdFilter.trim());
+      if (actionTypeFilter.trim()) params.set('action_type', actionTypeFilter.trim());
+      if (statusFilter !== 'all') params.set('status', statusFilter);
+      if (startDate) params.set('start_date', `${startDate}T00:00:00.000Z`);
+      if (endDate) params.set('end_date', `${endDate}T23:59:59.999Z`);
+      return apiClient.get<{ items: AgentActivityLog[]; total: number }>(
+        `/admin/agent-audit?${params.toString()}`
+      );
+    },
+  });
+
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / limit));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-3 items-end">
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">Agent ID</label>
+          <Input
+            placeholder="e.g. orchestrator"
+            className="w-44"
+            value={agentIdFilter}
+            onChange={(e) => { setAgentIdFilter(e.target.value); setPage(1); }}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">Action type</label>
+          <Input
+            placeholder="e.g. CONTENT_MODERATION"
+            className="w-48"
+            value={actionTypeFilter}
+            onChange={(e) => { setActionTypeFilter(e.target.value); setPage(1); }}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">Status</label>
+          <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              {AGENT_AUDIT_STATUS_OPTIONS.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s === 'all' ? 'All statuses' : s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">From</label>
+          <Input
+            type="date"
+            className="w-40"
+            value={startDate}
+            onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">To</label>
+          <Input
+            type="date"
+            className="w-40"
+            value={endDate}
+            onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
+          />
+        </div>
+        {data !== undefined && (
+          <span className="ml-auto text-sm text-muted-foreground pb-2">
+            {data.total} record{data.total !== 1 ? 's' : ''}
+          </span>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+        <Bot className="h-3.5 w-3.5" />
+        Structured log of AI agent steps (orchestrator, analyzers, safety, report). Rows appear after the pipeline writes audit events to the database.
+      </p>
+
+      {isError && (
+        <p className="text-sm text-destructive">Could not load agent audit logs. Ensure you are signed in as an admin.</p>
+      )}
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8" />
+              <TableHead>Agent</TableHead>
+              <TableHead>Action</TableHead>
+              <TableHead>Description</TableHead>
+              <TableHead>Input ref</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Duration</TableHead>
+              <TableHead>Logged</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 8 }).map((__, j) => (
+                      <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              : data?.items.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-10">
+                      No agent activity logged yet. Process a video through the AI pipeline to populate this view.
+                    </TableCell>
+                  </TableRow>
+                )
+              : data?.items.map((entry) => (
+                  <AgentAuditRow key={entry.id} entry={entry} />
+                ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>Page {page} of {totalPages}</span>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= totalPages}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function AuditTrailPage() {
@@ -527,24 +806,45 @@ export default function AuditTrailPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Explainability &amp; Audit Trail</h1>
         <p className="text-muted-foreground">
-          Full compliance log — AI agent decisions and access events
+          Moderation outcomes, AI pipeline activity, and access events (admin only).
         </p>
       </div>
 
-      <Tabs defaultValue="agent">
-        <TabsList>
-          <TabsTrigger value="agent">Agent Audit</TabsTrigger>
+      <Tabs defaultValue="moderation">
+        <TabsList className="flex flex-wrap h-auto gap-1">
+          <TabsTrigger value="moderation">Moderation Audit</TabsTrigger>
+          <TabsTrigger value="agent" className="gap-1">
+            <Bot className="h-3.5 w-3.5" />
+            Agent Audit
+          </TabsTrigger>
           <TabsTrigger value="access">Access Audit</TabsTrigger>
         </TabsList>
 
-        {/* ── Agent Audit ──────────────────────────────────────────────── */}
+        {/* ── Moderation Audit ─────────────────────────────────────────── */}
+        <TabsContent value="moderation" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Moderation Audit</CardTitle>
+              <CardDescription>
+                Per-video moderation outcomes and explainability — violations, frames, rules, and AI components that produced each finding.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ModerationAuditTab />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Agent Audit (pipeline steps) ─────────────────────────────── */}
         <TabsContent value="agent" className="mt-4">
           <Card>
             <CardHeader>
-              <CardTitle>Agent Audit</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Bot className="h-5 w-5" />
+                Agent Audit
+              </CardTitle>
               <CardDescription>
-                Per-violation traceability — which frames, rules, and AI agents produced each finding.
-                Full audit log for compliance, appeals, and model explainability.
+                Step-by-step AI agent activity: agent, action, input reference, outcome, timing, and trace IDs for debugging multi-agent runs.
               </CardDescription>
             </CardHeader>
             <CardContent>
