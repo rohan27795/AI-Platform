@@ -1,15 +1,14 @@
 """
 Audit API — admin-only access and agent audit trails.
 
-GET /audit/access   paginated access audit log (login/logout events)
-GET /audit/agent    paginated AI moderation audit (violations per video)
+GET /audit/access   paginated access audit log (login/logout events; skip/limit)
+GET /audit/agent    paginated AI moderation audit (violations per video; skip/limit)
 """
 
 from typing import Annotated
 
-import structlog
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AdminUser
@@ -26,7 +25,6 @@ from app.schemas.audit import (
 )
 
 router = APIRouter(prefix="/audit", tags=["audit"])
-logger = structlog.get_logger(__name__)
 
 
 @router.get(
@@ -35,13 +33,13 @@ logger = structlog.get_logger(__name__)
     summary="List access audit log entries (admin only)",
 )
 async def list_access_audit(
-    current_user: AdminUser,
+    _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
     action: str | None = Query(None, description="Filter by action: login | logout"),
     status: str | None = Query(None, description="Filter by status: success | failure"),
     email: str | None = Query(None, description="Filter by email (partial match)"),
-    page: int = Query(1, ge=1),
-    page_size: int = Query(50, ge=1, le=200),
 ) -> AccessAuditListResponse:
     q = select(AccessAuditLog)
     if action:
@@ -51,21 +49,15 @@ async def list_access_audit(
     if email:
         q = q.where(AccessAuditLog.email.ilike(f"%{email}%"))
 
-    count_q = select(func.count()).select_from(q.subquery())
-    total_result = await db.execute(count_q)
+    total_result = await db.execute(select(func.count()).select_from(q.subquery()))
     total = total_result.scalar_one()
 
-    q = q.order_by(AccessAuditLog.created_at.desc())
-    q = q.offset((page - 1) * page_size).limit(page_size)
-
-    result = await db.execute(q)
-    rows = result.scalars().all()
+    q = q.order_by(desc(AccessAuditLog.created_at)).offset(skip).limit(limit)
+    rows = (await db.execute(q)).scalars().all()
 
     return AccessAuditListResponse(
         items=[AccessAuditLogResponse.model_validate(r) for r in rows],
         total=total,
-        page=page,
-        page_size=page_size,
     )
 
 
@@ -75,65 +67,66 @@ async def list_access_audit(
     summary="List AI agent audit entries per video (admin only)",
 )
 async def list_agent_audit(
-    current_user: AdminUser,
+    _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    page: int = Query(1, ge=1),
-    page_size: int = Query(50, ge=1, le=200),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    status: str | None = Query(None, description="Filter by moderation status"),
 ) -> AgentAuditListResponse:
-    q = (
-        select(ModerationResult, Video.title.label("video_title"))
-        .join(Video, Video.id == ModerationResult.video_id, isouter=True)
-        .order_by(ModerationResult.created_at.desc())
-    )
+    base = select(ModerationResult).join(Video, ModerationResult.video_id == Video.id)
+    if status:
+        base = base.where(ModerationResult.status == status)
 
-    count_q = select(func.count()).select_from(
-        select(ModerationResult).subquery()
-    )
-    total_result = await db.execute(count_q)
+    total_result = await db.execute(select(func.count()).select_from(base.subquery()))
     total = total_result.scalar_one()
 
-    q = q.offset((page - 1) * page_size).limit(page_size)
-    result = await db.execute(q)
-    rows = result.all()
+    q = select(ModerationResult, Video).join(Video, ModerationResult.video_id == Video.id)
+    if status:
+        q = q.where(ModerationResult.status == status)
+    q = q.order_by(desc(ModerationResult.created_at)).offset(skip).limit(limit)
+    rows = (await db.execute(q)).all()
 
     items: list[AgentAuditEntry] = []
-    for row in rows:
-        mr: ModerationResult = row[0]
-        video_title: str | None = row[1]
-
-        raw_violations = mr.violations or []
+    for mod_result, video in rows:
+        raw_violations = mod_result.violations or []
         violations = [
             ViolationDetail(
                 category=v.get("category"),
                 confidence=v.get("confidence"),
                 frame_ids=v.get("frame_ids"),
                 timestamp_ms=v.get("timestamp_ms"),
+                timestamps=v.get("timestamps"),
                 rule=v.get("rule"),
                 agent=v.get("agent"),
                 description=v.get("description"),
+                severity=v.get("severity"),
             )
             for v in raw_violations
             if isinstance(v, dict)
         ]
-
+        st = mod_result.status
+        status_str = st.value if hasattr(st, "value") else str(st)
+        ra = mod_result.review_action
+        review_action_str = ra.value if ra is not None and hasattr(ra, "value") else None
         items.append(
             AgentAuditEntry(
-                id=mr.id,
-                video_id=mr.video_id,
-                video_title=video_title,
-                status=mr.status.value if hasattr(mr.status, "value") else str(mr.status),
-                overall_confidence=mr.overall_confidence,
-                ai_model=mr.ai_model,
-                processing_time_ms=mr.processing_time_ms,
+                moderation_result_id=mod_result.id,
+                video_id=video.id,
+                video_title=video.title,
+                status=status_str,
+                overall_confidence=mod_result.overall_confidence,
+                ai_model=mod_result.ai_model,
+                processing_time_ms=mod_result.processing_time_ms,
                 violations=violations,
-                summary=mr.summary,
-                created_at=mr.created_at,
+                summary=mod_result.summary,
+                reviewed_by_id=mod_result.reviewed_by,
+                review_action=review_action_str,
+                review_notes=mod_result.review_notes,
+                reviewed_at=mod_result.reviewed_at,
+                override_decision=mod_result.override_decision,
+                override_at=mod_result.override_at,
+                created_at=mod_result.created_at,
             )
         )
 
-    return AgentAuditListResponse(
-        items=items,
-        total=total,
-        page=page,
-        page_size=page_size,
-    )
+    return AgentAuditListResponse(items=items, total=total)
