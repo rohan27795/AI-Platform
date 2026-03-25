@@ -14,16 +14,12 @@ Worker startup:
 
 from __future__ import annotations
 
-from collections.abc import Generator
-from contextlib import contextmanager
-
 import structlog
 from celery import Celery
 from celery.signals import task_failure, task_postrun, task_prerun, task_retry
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
+from app.core.sync_db import sync_session
 
 logger = structlog.get_logger(__name__)
 
@@ -66,33 +62,6 @@ celery_app.autodiscover_tasks(
         "app.workers.cleanup_tasks",
     ]
 )
-
-
-# ── Sync DB session factory ────────────────────────────────────────────────────
-# Celery tasks are synchronous; use the psycopg2 URL for blocking access.
-
-_engine = create_engine(
-    settings.DATABASE_URL_SYNC,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
-)
-_SessionFactory = sessionmaker(bind=_engine, autocommit=False, autoflush=False)
-
-
-@contextmanager
-def sync_session() -> Generator[Session, None, None]:
-    """Context manager that yields a SQLAlchemy sync session and auto-commits or rolls back."""
-    session: Session = _SessionFactory()
-    try:
-        yield session
-        session.commit()
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-
 
 # ── Structured logging signals ─────────────────────────────────────────────────
 

@@ -17,6 +17,7 @@ from typing import Annotated, Any, TypedDict
 class VideoAnalysisState(TypedDict, total=False):
     # ── Input ─────────────────────────────────────────────────────────────────
     video_id: str
+    trace_id: str  # correlates agent_audit_logs for one pipeline run
     video_url: str  # presigned S3 URL or local path
     policy_rules: list[dict[str, Any]]  # active policy rules loaded by orchestrator
 

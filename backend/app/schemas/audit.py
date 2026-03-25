@@ -38,7 +38,7 @@ class ViolationDetail(BaseModel):
     severity: str | None = None
 
 
-class AgentAuditEntry(BaseModel):
+class ModerationAuditEntry(BaseModel):
     moderation_result_id: uuid.UUID
     video_id: uuid.UUID
     video_title: str | None
@@ -57,6 +57,6 @@ class AgentAuditEntry(BaseModel):
     created_at: datetime
 
 
-class AgentAuditListResponse(BaseModel):
-    items: list[AgentAuditEntry]
+class ModerationAuditListResponse(BaseModel):
+    items: list[ModerationAuditEntry]
     total: int

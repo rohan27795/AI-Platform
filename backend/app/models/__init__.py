@@ -7,6 +7,7 @@ from app.models.alert import LiveStream, Alert, StreamStatus, AlertSeverity
 from app.models.policy import Policy
 from app.models.webhook import WebhookEndpoint
 from app.models.api_key import ApiKey
+from app.models.agent_audit import AgentAuditLog, AgentAuditStatus
 
 __all__ = [
     "Base",
@@ -18,4 +19,6 @@ __all__ = [
     "Policy",
     "WebhookEndpoint",
     "ApiKey",
+    "AgentAuditLog",
+    "AgentAuditStatus",
 ]
