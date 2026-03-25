@@ -217,3 +217,12 @@ frontend/.mock-data/
 .cache/
 tmp/
 temp/
+
+# ────────────────────────────────────────────────────────────
+# Misc / files
+# ────────────────────────────────────────────────────────────
+
+AWS-deployment-guide.md
+git_fork_guide.md
+git-branching-guide.md
+task.md
