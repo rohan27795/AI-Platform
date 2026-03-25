@@ -5,6 +5,7 @@ import { Film, MoreVertical, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,46 +20,72 @@ const statusVariant: Record<VideoStatus, 'default' | 'secondary' | 'destructive'
   pending: 'secondary',
   processing: 'info',
   completed: 'success',
-  failed: 'destructive',
   flagged: 'warning',
+  ready: 'success',
+  failed: 'destructive',
+  deleted: 'secondary',
 };
 
 interface VideoCardProps {
   video: Video;
   onDelete?: (id: string) => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onSelect?: (id: string, checked: boolean) => void;
 }
 
-export function VideoCard({ video, onDelete }: VideoCardProps) {
+export function VideoCard({ video, onDelete, selectable, selected, onSelect }: VideoCardProps) {
+  const videoTitle = video.title ?? video.filename ?? 'Untitled video';
+  const durationSeconds = video.duration_seconds ?? video.duration;
+
   return (
-    <Card className="group overflow-hidden transition-shadow hover:shadow-md">
+    <Card className={cn(
+      'group overflow-hidden transition-shadow hover:shadow-md',
+      selected && 'ring-2 ring-primary'
+    )}>
       {/* Thumbnail */}
-      <Link href={ROUTES.videoDetail(video.id)} className="block relative aspect-video bg-muted">
-        {video.thumbnail_url ? (
-          <Image
-            src={video.thumbnail_url}
-            alt={video.title ?? video.filename}
-            fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <Film className="h-10 w-10 text-muted-foreground/40" />
+      <div className="relative aspect-video bg-muted">
+        {selectable && (
+          <div
+            className="absolute top-2 left-2 z-10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Checkbox
+              checked={selected ?? false}
+              onCheckedChange={(checked) => onSelect?.(video.id, !!checked)}
+              aria-label={`Select ${videoTitle}`}
+              className="h-5 w-5 border-2 bg-background/80"
+            />
           </div>
         )}
-        {video.duration !== undefined && (
-          <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
-            {formatDuration(video.duration)}
-          </span>
-        )}
-      </Link>
+        <Link href={ROUTES.videoDetail(video.id)} className="block w-full h-full">
+          {video.thumbnail_url ? (
+            <Image
+              src={video.thumbnail_url}
+              alt={videoTitle}
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <Film className="h-10 w-10 text-muted-foreground/40" />
+            </div>
+          )}
+          {durationSeconds !== undefined && (
+            <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
+              {formatDuration(durationSeconds)}
+            </span>
+          )}
+        </Link>
+      </div>
 
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <Link href={ROUTES.videoDetail(video.id)}>
               <p className="truncate font-medium leading-tight hover:underline">
-                {video.title ?? video.filename}
+                {videoTitle}
               </p>
             </Link>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -71,7 +98,7 @@ export function VideoCard({ video, onDelete }: VideoCardProps) {
               {VIDEO_STATUS_LABELS[video.status]}
             </Badge>
 
-            {onDelete && (
+            {onDelete && !selectable && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button

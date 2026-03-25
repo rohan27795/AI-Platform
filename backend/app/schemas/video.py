@@ -32,6 +32,7 @@ class VideoResponse(BaseModel):
     description: str | None
     status: VideoStatus
     source: VideoSource
+    source_url: str | None = None
     s3_key: str | None
     thumbnail_s3_key: str | None
     duration_seconds: float | None
@@ -73,3 +74,28 @@ class PaginatedVideos(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class UrlAnalysisRequest(BaseModel):
+    url: str = Field(..., min_length=10, max_length=2048)
+    title: str | None = Field(None, max_length=500)
+
+
+class BulkDeleteRequest(BaseModel):
+    video_ids: list[uuid.UUID]
+
+
+class BulkDeleteResponse(BaseModel):
+    deleted: int
+    skipped: int  # not owned, not found, or already deleted
+
+
+class DuplicateCheckItem(BaseModel):
+    filename: str
+    file_size_bytes: int
+
+
+class DuplicateCheckResult(BaseModel):
+    filename: str
+    file_size_bytes: int
+    exists: bool

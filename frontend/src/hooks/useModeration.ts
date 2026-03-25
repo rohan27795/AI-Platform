@@ -25,7 +25,7 @@ export function useModerationQueue(params: ModerationQueueParams = {}) {
     queryKey: moderationKeys.queue(params),
     queryFn: () =>
       apiClient.get<ModerationQueueResponse>('/moderation/queue', { params }),
-    select: (res) => res.data,
+    staleTime: 30_000,
     refetchInterval: 30_000,
   });
 }
@@ -35,7 +35,6 @@ export function useModerationResult(videoId: string) {
     queryKey: moderationKeys.result(videoId),
     queryFn: () =>
       apiClient.get<ModerationResultResponse>(`/moderation/videos/${videoId}`),
-    select: (res) => res.data,
     enabled: !!videoId,
   });
 }
@@ -45,7 +44,7 @@ export function useSubmitReview() {
 
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: SubmitReviewRequest }) =>
-      apiClient.post(`/moderation/queue/${id}/review`, body),
+      apiClient.post(`/moderation/${id}/review`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['moderation', 'queue'] });
       toast.success('Review submitted');
@@ -56,11 +55,45 @@ export function useSubmitReview() {
   });
 }
 
+export function useClearFinishedQueue() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () =>
+      apiClient.delete<{ removed: number }>('/moderation/queue/clear'),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['moderation', 'queue'] });
+      toast.success(
+        result.removed === 0
+          ? 'No finished items to clear'
+          : `Cleared ${result.removed} finished item${result.removed !== 1 ? 's' : ''} from queue`
+      );
+    },
+    onError: () => {
+      toast.error('Failed to clear queue');
+    },
+  });
+}
+
+export function useDeleteQueueItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      apiClient.delete(`/moderation/queue/${itemId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['moderation', 'queue'] });
+    },
+    onError: () => {
+      toast.error('Failed to remove item');
+    },
+  });
+}
+
 export function usePolicies() {
   return useQuery({
     queryKey: moderationKeys.policies,
     queryFn: () => apiClient.get<PolicyListResponse>('/policies'),
-    select: (res) => res.data,
   });
 }
 
@@ -68,7 +101,6 @@ export function usePolicy(id: string) {
   return useQuery({
     queryKey: moderationKeys.policy(id),
     queryFn: () => apiClient.get<PolicyResponse>(`/policies/${id}`),
-    select: (res) => res.data,
     enabled: !!id,
   });
 }
@@ -116,6 +148,21 @@ export function useDeletePolicy() {
     },
     onError: () => {
       toast.error('Failed to delete policy');
+    },
+  });
+}
+
+export function useTogglePolicy() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.patch<PolicyResponse>(`/policies/${id}/toggle`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: moderationKeys.policies });
+    },
+    onError: () => {
+      toast.error('Failed to toggle policy');
     },
   });
 }

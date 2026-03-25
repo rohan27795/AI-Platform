@@ -13,7 +13,7 @@ interface AuthState {
 
 interface AuthActions {
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, role: 'admin' | 'operator') => Promise<void>;
+  register: (email: string, password: string, name: string, whatsapp_number?: string) => Promise<void>;
   logout: () => void;
   clearError: () => void;
   setUser: (user: User) => void;
@@ -30,11 +30,19 @@ export const useAuthStore = create<AuthState & AuthActions>()(
       login: async (email, password) => {
         set({ isLoading: true, error: null });
         try {
-          const response = await apiClient.post<{
-            data: { access_token: string; refresh_token: string; user: User };
+          const loginResponse = await apiClient.post<{
+            access_token: string;
+            refresh_token: string;
+            user: User;
+          } | {
+            data: {
+              access_token: string;
+              refresh_token: string;
+              user: User;
+            };
           }>('/auth/login', { email, password });
-
-          const { access_token, refresh_token, user } = response.data;
+          const payload = 'data' in loginResponse ? loginResponse.data : loginResponse;
+          const { access_token, refresh_token, user } = payload;
           apiClient.setTokens(access_token, refresh_token);
           connectSocket(access_token);
 
@@ -49,10 +57,10 @@ export const useAuthStore = create<AuthState & AuthActions>()(
         }
       },
 
-      register: async (email, password, name, role) => {
+      register: async (email, password, name, whatsapp_number?) => {
         set({ isLoading: true, error: null });
         try {
-          await apiClient.post('/auth/register', { email, password, name, role });
+          await apiClient.post('/auth/register', { email, password, name, whatsapp_number });
           set({ isLoading: false });
         } catch (err: unknown) {
           const message =

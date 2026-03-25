@@ -35,6 +35,7 @@ from app.ai.graphs.video_analysis_graph import run_video_analysis
 from app.ai.tools.audio_transcriber import transcribe_audio
 from app.ai.tools.frame_extractor import FrameExtractionError, extract_frames
 from app.config import settings
+from app.models.analytics import AnalyticsEvent, EventType
 from app.models.moderation import ModerationResult, ModerationStatus
 from app.models.video import Video, VideoStatus
 from app.workers.celery_app import sync_session
@@ -272,14 +273,17 @@ def run_analysis_pipeline_task(
         _set_video_status(video_id, VideoStatus.FAILED, error=str(exc))
         raise self.retry(exc=exc) from exc
 
-    # Map AI decision to DB status
+    # Map AI decision to final autonomous status — no human gate.
+    # ESCALATED = high-confidence violation → auto-reject.
+    # NEEDS_REVIEW = low-confidence → auto-flag (visible in audit log but not blocked).
+    # The queue is an audit log; human override is an optional exception path.
     _DECISION_TO_STATUS: dict[str, ModerationStatus] = {
         "approved": ModerationStatus.APPROVED,
         "rejected": ModerationStatus.REJECTED,
-        "escalated": ModerationStatus.ESCALATED,
-        "needs_review": ModerationStatus.ESCALATED,
+        "escalated": ModerationStatus.REJECTED,   # certain enough violation → auto-reject
+        "needs_review": ModerationStatus.FLAGGED, # uncertain → auto-flag, not blocked
     }
-    mod_status = _DECISION_TO_STATUS.get(report.decision.value, ModerationStatus.PENDING)
+    mod_status = _DECISION_TO_STATUS.get(report.decision.value, ModerationStatus.FLAGGED)
 
     with sync_session() as db:
         existing = (
@@ -287,30 +291,88 @@ def run_analysis_pipeline_task(
             .filter(ModerationResult.video_id == uuid.UUID(video_id))
             .first()
         )
+        # Build full justification: content summary + AI reasoning + policy triggers
+        justification_parts = []
+        if report.content_summary:
+            justification_parts.append(report.content_summary)
+        if report.reasoning:
+            justification_parts.append(f"AI Reasoning: {report.reasoning}")
+        if report.policy_triggers:
+            justification_parts.append(f"Policy Triggers: {', '.join(report.policy_triggers)}")
+        full_summary = "\n\n".join(justification_parts)
+
+        # Violations include per-finding descriptions from the AI
+        violations_data = [v.model_dump() for v in report.violations]
+
         if existing:
             existing.status = mod_status
             existing.overall_confidence = report.confidence
-            existing.violations = [v.model_dump() for v in report.violations]
-            existing.summary = report.content_summary
+            existing.violations = violations_data
+            existing.summary = full_summary
             existing.ai_model = settings.OPENAI_MODEL
             existing.updated_at = datetime.now(UTC)
+            mod_result = existing
         else:
-            db.add(
-                ModerationResult(
-                    video_id=uuid.UUID(video_id),
-                    status=mod_status,
-                    overall_confidence=report.confidence,
-                    violations=[v.model_dump() for v in report.violations],
-                    summary=report.content_summary,
-                    ai_model=settings.OPENAI_MODEL,
-                )
+            mod_result = ModerationResult(
+                video_id=uuid.UUID(video_id),
+                status=mod_status,
+                overall_confidence=report.confidence,
+                violations=violations_data,
+                summary=full_summary,
+                ai_model=settings.OPENAI_MODEL,
             )
+            db.add(mod_result)
+            # Flush immediately so mod_result.id is populated (autoflush=False)
+            db.flush()
 
-        # Mark video as ready
+        # Mark video as ready and capture tenant_id for analytics
         video = db.get(Video, uuid.UUID(video_id))
+        tenant_id: str | None = None
         if video:
             video.status = VideoStatus.READY
             video.updated_at = datetime.now(UTC)
+            tenant_id = video.tenant_id
+
+        result_id = str(mod_result.id)
+
+        # Record analytics events so stats are populated
+        today_str = datetime.now(UTC).strftime("%Y-%m-%d")
+        db.add(
+            AnalyticsEvent(
+                event_type=EventType.VIDEO_PROCESSED,
+                video_id=uuid.UUID(video_id),
+                tenant_id=tenant_id,
+                event_date=today_str,
+            )
+        )
+        for v in report.violations:
+            db.add(
+                AnalyticsEvent(
+                    event_type=EventType.VIOLATION_DETECTED,
+                    video_id=uuid.UUID(video_id),
+                    tenant_id=tenant_id,
+                    category=v.category,
+                    confidence=v.confidence,
+                    event_date=today_str,
+                )
+            )
+
+    # Always record every AI decision in the moderation queue as an audit log entry.
+    # Priority reflects severity: rejected/flagged float to the top.
+    from app.workers.moderation_tasks import record_moderation_decision_task
+
+    priority = (
+        2 if mod_status == ModerationStatus.REJECTED
+        else 1 if mod_status == ModerationStatus.FLAGGED
+        else 0
+    )
+    record_moderation_decision_task.delay(
+        video_id=video_id,
+        moderation_result_id=result_id,
+        final_status=mod_status.value,
+        priority=priority,
+        tenant_id=tenant_id,
+    )
 
     logger.info(
         "run_analysis_pipeline_task_done",
@@ -321,7 +383,149 @@ def run_analysis_pipeline_task(
     return report.model_dump()
 
 
-# ── W-02-E: Orchestrating entry point ─────────────────────────────────────────
+# ── W-02-E: URL video ingestion ───────────────────────────────────────────────
+
+
+@shared_task(
+    bind=True,
+    name="app.workers.video_tasks.process_url_video_task",
+    max_retries=2,
+    default_retry_delay=60,
+)
+def process_url_video_task(
+    self,
+    video_id: str,
+    source_url: str,
+    policy_rules: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """
+    Download a web/YouTube video via yt-dlp, upload it to S3, and run the
+    full AI analysis pipeline exactly like a regular uploaded video.
+
+    The original URL is preserved on the Video record (source_url).
+    Only the video file is stored in S3; the thumbnail is taken from the
+    platform's own thumbnail if available, otherwise generated by FFmpeg.
+    """
+    import yt_dlp
+
+    logger.info("process_url_video_task_start", video_id=video_id, source_url=source_url)
+    _set_video_status(video_id, VideoStatus.PROCESSING)
+
+    tmp_video_path: str | None = None
+    tmp_thumb_path: str | None = None
+
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ydl_opts = {
+                "format": "best[ext=mp4]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/best",
+                "outtmpl": os.path.join(tmpdir, "%(id)s.%(ext)s"),
+                "quiet": True,
+                "no_warnings": True,
+                "writethumbnail": True,
+                "socket_timeout": 30,
+            }
+
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(source_url, download=True)
+
+            if not info:
+                raise RuntimeError("yt-dlp returned no info for URL")
+
+            # Locate the downloaded video file
+            video_filename = ydl.prepare_filename(info)
+            if not os.path.exists(video_filename):
+                # Try common fallback extensions
+                for ext in ("mp4", "mkv", "webm"):
+                    candidate = os.path.splitext(video_filename)[0] + f".{ext}"
+                    if os.path.exists(candidate):
+                        video_filename = candidate
+                        break
+
+            if not os.path.exists(video_filename):
+                raise RuntimeError(f"Downloaded video file not found: {video_filename}")
+
+            tmp_video_path = video_filename
+            video_title: str = info.get("title") or os.path.basename(source_url)
+            duration: float | None = info.get("duration")
+            file_size: int = os.path.getsize(tmp_video_path)
+
+            # Upload video to S3
+            s3_key = f"url-videos/{video_id}/video{os.path.splitext(tmp_video_path)[1]}"
+            with open(tmp_video_path, "rb") as fh:
+                _s3_client().upload_fileobj(
+                    fh,
+                    settings.S3_BUCKET_NAME,
+                    s3_key,
+                    ExtraArgs={"ContentType": "video/mp4"},
+                )
+            logger.info("process_url_video_s3_upload_done", video_id=video_id, s3_key=s3_key)
+
+            # Upload thumbnail — prefer platform thumbnail, fall back to FFmpeg
+            thumb_key: str | None = None
+            thumb_candidates = [
+                f for f in os.listdir(tmpdir)
+                if f.startswith(info.get("id", "")) and f.lower().endswith(
+                    (".jpg", ".jpeg", ".png", ".webp")
+                )
+            ]
+            if thumb_candidates:
+                thumb_src = os.path.join(tmpdir, thumb_candidates[0])
+                thumb_key = f"thumbnails/{video_id}.jpg"
+                with open(thumb_src, "rb") as fh:
+                    _s3_client().upload_fileobj(
+                        fh, settings.S3_BUCKET_NAME, thumb_key,
+                        ExtraArgs={"ContentType": "image/jpeg"},
+                    )
+            else:
+                # Generate via FFmpeg as fallback
+                tmp_thumb_fd, tmp_thumb_path = tempfile.mkstemp(suffix=".jpg")
+                os.close(tmp_thumb_fd)
+                cmd = ["ffmpeg", "-y", "-i", tmp_video_path, "-vframes", "1",
+                       "-an", "-q:v", "2", tmp_thumb_path]
+                proc = subprocess.run(cmd, capture_output=True, timeout=60, check=False)
+                if proc.returncode == 0:
+                    thumb_key = f"thumbnails/{video_id}.jpg"
+                    _s3_client().upload_file(tmp_thumb_path, settings.S3_BUCKET_NAME, thumb_key)
+
+            # Persist metadata on the Video record
+            with sync_session() as db:
+                video = db.get(Video, uuid.UUID(video_id))
+                if video:
+                    video.title = video_title
+                    video.s3_key = s3_key
+                    video.thumbnail_s3_key = thumb_key
+                    video.duration_seconds = duration
+                    video.file_size_bytes = file_size
+                    video.content_type = "video/mp4"
+                    video.updated_at = datetime.now(UTC)
+
+            logger.info(
+                "process_url_video_metadata_saved",
+                video_id=video_id,
+                title=video_title,
+                s3_key=s3_key,
+            )
+
+            # Hand off to the standard AI analysis pipeline
+            result = run_analysis_pipeline_task(
+                video_id,
+                s3_key,
+                policy_rules=policy_rules,
+            )
+
+            logger.info("process_url_video_task_done", video_id=video_id)
+            return result
+
+    except Exception as exc:
+        logger.error("process_url_video_task_error", video_id=video_id, error=str(exc))
+        _set_video_status(video_id, VideoStatus.FAILED, error=str(exc))
+        raise self.retry(exc=exc) from exc
+    finally:
+        if tmp_thumb_path and os.path.exists(tmp_thumb_path):
+            os.unlink(tmp_thumb_path)
+
+
+# ── W-02-G: Orchestrating entry point ─────────────────────────────────────────
 
 
 @shared_task(

@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import delete as sql_delete
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +23,10 @@ from app.models.moderation import (
     ModerationStatus,
     ReviewAction,
 )
+from app.models.user import UserRole
+from app.models.video import Video
 from app.schemas.moderation import (
+    ClearQueueResponse,
     ModerationQueueItemResponse,
     ModerationResultResponse,
     OverrideRequest,
@@ -54,6 +58,13 @@ async def list_queue(
         base_query = base_query.where(ModerationQueueItem.tenant_id == current_user.tenant_id)
     if status_filter:
         base_query = base_query.where(ModerationQueueItem.status == status_filter)
+    # Non-admin users only see queue items for their own videos
+    if current_user.role != UserRole.ADMIN:
+        base_query = base_query.where(
+            ModerationQueueItem.video_id.in_(
+                select(Video.id).where(Video.owner_id == current_user.id)
+            )
+        )
 
     count_result = await db.execute(select(func.count()).select_from(base_query.subquery()))
     total = count_result.scalar_one()
@@ -67,8 +78,24 @@ async def list_queue(
     )
     items = result.scalars().all()
 
-    return PaginatedQueue(
-        items=[
+    # Batch-load related ModerationResult rows
+    result_ids = [i.moderation_result_id for i in items if i.moderation_result_id]
+    video_ids = [i.video_id for i in items]
+
+    mod_results: dict = {}
+    if result_ids:
+        mr = await db.execute(select(ModerationResult).where(ModerationResult.id.in_(result_ids)))
+        mod_results = {r.id: r for r in mr.scalars().all()}
+
+    video_titles: dict = {}
+    if video_ids:
+        vr = await db.execute(select(Video).where(Video.id.in_(video_ids)))
+        video_titles = {v.id: v.title for v in vr.scalars().all()}
+
+    response_items = []
+    for item in items:
+        mr = mod_results.get(item.moderation_result_id) if item.moderation_result_id else None
+        response_items.append(
             ModerationQueueItemResponse(
                 id=item.id,
                 video_id=item.video_id,
@@ -78,9 +105,17 @@ async def list_queue(
                 assigned_to=item.assigned_to,
                 tenant_id=item.tenant_id,
                 created_at=item.created_at,
+                video_title=video_titles.get(item.video_id),
+                # Justification fields from ModerationResult
+                ai_summary=mr.summary if mr else None,
+                overall_confidence=mr.overall_confidence if mr else None,
+                violations=mr.violations if mr else [],
+                ai_model=mr.ai_model if mr else None,
             )
-            for item in items
-        ],
+        )
+
+    return PaginatedQueue(
+        items=response_items,
         total=total,
         page=page,
         page_size=page_size,
@@ -122,8 +157,33 @@ async def submit_review(
     current_user: OperatorUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ModerationResultResponse:
+    # Try by ModerationResult.id first
     result = await db.execute(select(ModerationResult).where(ModerationResult.id == moderation_id))
     moderation = result.scalar_one_or_none()
+
+    # Fallback: caller may have passed a queue item ID instead of a result ID
+    queue_item = None
+    if not moderation:
+        qi_result = await db.execute(
+            select(ModerationQueueItem).where(ModerationQueueItem.id == moderation_id)
+        )
+        queue_item = qi_result.scalar_one_or_none()
+        if queue_item:
+            if queue_item.moderation_result_id:
+                # Follow the FK directly
+                mr_result = await db.execute(
+                    select(ModerationResult).where(ModerationResult.id == queue_item.moderation_result_id)
+                )
+                moderation = mr_result.scalar_one_or_none()
+            if not moderation:
+                # FK is null or stale — find by video_id and repair the link
+                mr_result = await db.execute(
+                    select(ModerationResult).where(ModerationResult.video_id == queue_item.video_id)
+                )
+                moderation = mr_result.scalar_one_or_none()
+                if moderation:
+                    queue_item.moderation_result_id = moderation.id
+
     if not moderation:
         raise NotFoundError("ModerationResult", str(moderation_id))
 
@@ -139,11 +199,14 @@ async def submit_review(
     moderation.review_notes = body.notes
     moderation.reviewed_at = datetime.now(UTC).isoformat()
 
-    # Update queue item status too
-    queue_result = await db.execute(
-        select(ModerationQueueItem).where(ModerationQueueItem.moderation_result_id == moderation_id)
-    )
-    queue_item = queue_result.scalar_one_or_none()
+    # Update queue item status — use the one we already found, or look it up by result ID
+    if not queue_item:
+        qi_result = await db.execute(
+            select(ModerationQueueItem).where(
+                ModerationQueueItem.moderation_result_id == moderation.id
+            )
+        )
+        queue_item = qi_result.scalar_one_or_none()
     if queue_item:
         queue_item.status = status_map[body.action]
 
@@ -187,3 +250,68 @@ async def override_decision(
         admin=str(current_user.id),
     )
     return ModerationResultResponse.model_validate(moderation)
+
+
+# ── DELETE /moderation/queue/clear ───────────────────────────────────────────
+
+
+@router.delete(
+    "/queue/clear",
+    response_model=ClearQueueResponse,
+    summary="Remove all decided (non-pending) queue items for the current user",
+)
+async def clear_finished_queue(
+    current_user: OperatorUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ClearQueueResponse:
+    decided = [
+        ModerationStatus.APPROVED,
+        ModerationStatus.REJECTED,
+        ModerationStatus.FLAGGED,
+        ModerationStatus.ESCALATED,
+    ]
+    owned_video_ids = select(Video.id).where(Video.owner_id == current_user.id)
+
+    result = await db.execute(
+        sql_delete(ModerationQueueItem)
+        .where(
+            ModerationQueueItem.status.in_(decided),
+            ModerationQueueItem.video_id.in_(owned_video_ids),
+        )
+        .returning(ModerationQueueItem.id)
+    )
+    removed = len(result.fetchall())
+    await db.commit()
+
+    logger.info("queue_cleared", user_id=str(current_user.id), removed=removed)
+    return ClearQueueResponse(removed=removed)
+
+
+# ── DELETE /moderation/queue/{item_id} ───────────────────────────────────────
+
+
+@router.delete(
+    "/queue/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove a single queue item",
+)
+async def delete_queue_item(
+    item_id: uuid.UUID,
+    current_user: OperatorUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> None:
+    owned_video_ids = select(Video.id).where(Video.owner_id == current_user.id)
+
+    result = await db.execute(
+        select(ModerationQueueItem).where(
+            ModerationQueueItem.id == item_id,
+            ModerationQueueItem.video_id.in_(owned_video_ids),
+        )
+    )
+    item = result.scalar_one_or_none()
+    if not item:
+        raise NotFoundError("QueueItem", str(item_id))
+
+    await db.delete(item)
+    await db.commit()
+    logger.info("queue_item_deleted", item_id=str(item_id), user_id=str(current_user.id))

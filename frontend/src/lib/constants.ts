@@ -20,6 +20,7 @@ export const ROUTES = {
   analytics: '/dashboard/analytics',
   settings: '/dashboard/settings',
   profile: '/dashboard/profile',
+  userManagement: '/dashboard/users',
   videos: '/videos',
   videoUpload: '/videos/upload',
   videoDetail: (id: string) => `/videos/${id}`,
@@ -60,12 +61,15 @@ export const MODERATION_STATUS_LABELS: Record<string, string> = {
   approved: 'Approved',
   rejected: 'Rejected',
   escalated: 'Escalated',
+  flagged: 'Flagged',
 };
 
 export const VIDEO_STATUS_LABELS: Record<string, string> = {
   pending: 'Pending',
   processing: 'Processing',
   completed: 'Completed',
-  failed: 'Failed',
   flagged: 'Flagged',
+  ready: 'Ready',
+  failed: 'Failed',
+  deleted: 'Deleted',
 };
