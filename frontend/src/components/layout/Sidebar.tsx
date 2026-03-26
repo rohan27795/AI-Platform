@@ -7,7 +7,6 @@ import {
   FileText,
   Film,
   KeyRound,
-  LayoutDashboard,
   Radio,
   ScrollText,
   Settings,
@@ -30,13 +29,12 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Dashboard', href: ROUTES.dashboard, icon: LayoutDashboard },
+  { label: 'Overview', href: ROUTES.dashboard, icon: BarChart3 },
   { label: 'Videos', href: ROUTES.videos, icon: Film },
   { label: 'Upload', href: ROUTES.videoUpload, icon: Upload },
   { label: 'Moderation Queue', href: ROUTES.moderationQueue, icon: ShieldAlert },
   { label: 'Policies', href: ROUTES.moderationPolicies, icon: Shield },
   { label: 'Live Streams', href: ROUTES.live, icon: Radio },
-  { label: 'Analytics', href: ROUTES.analytics, icon: BarChart3 },
   { label: 'API Keys', href: ROUTES.apiKeys, icon: KeyRound },
   { label: 'Reports', href: ROUTES.reports, icon: FileText, adminOnly: true },
   { label: 'User Management', href: ROUTES.userManagement, icon: Users, adminOnly: true },

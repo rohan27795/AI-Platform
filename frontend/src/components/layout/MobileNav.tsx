@@ -6,7 +6,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
   Film,
-  LayoutDashboard,
   Menu,
   Radio,
   ScrollText,
@@ -25,13 +24,12 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const navItems = [
-  { label: 'Dashboard', href: ROUTES.dashboard, icon: LayoutDashboard, adminOnly: false },
+  { label: 'Overview', href: ROUTES.dashboard, icon: BarChart3, adminOnly: false },
   { label: 'Videos', href: ROUTES.videos, icon: Film, adminOnly: false },
   { label: 'Upload', href: ROUTES.videoUpload, icon: Upload, adminOnly: false },
   { label: 'Moderation Queue', href: ROUTES.moderationQueue, icon: ShieldAlert, adminOnly: false },
   { label: 'Policies', href: ROUTES.moderationPolicies, icon: Shield, adminOnly: false },
   { label: 'Live Streams', href: ROUTES.live, icon: Radio, adminOnly: false },
-  { label: 'Analytics', href: ROUTES.analytics, icon: BarChart3, adminOnly: false },
   { label: 'User Management', href: ROUTES.userManagement, icon: Users, adminOnly: true },
   { label: 'Explainability & Audit Trail', href: ROUTES.auditTrail, icon: ScrollText, adminOnly: true },
   { label: 'Settings', href: ROUTES.settings, icon: Settings, adminOnly: false },
