@@ -49,6 +49,7 @@ celery_app.conf.update(
         "app.workers.moderation_tasks.*": {"queue": "moderation"},
         "app.workers.analytics_tasks.*": {"queue": "analytics"},
         "app.workers.cleanup_tasks.*": {"queue": "cleanup"},
+        "app.workers.report_tasks.*": {"queue": "reports"},
     },
     # Result expiry (24 h)
     result_expires=86_400,
@@ -60,6 +61,7 @@ celery_app.autodiscover_tasks(
         "app.workers.moderation_tasks",
         "app.workers.analytics_tasks",
         "app.workers.cleanup_tasks",
+        "app.workers.report_tasks",
     ]
 )
 

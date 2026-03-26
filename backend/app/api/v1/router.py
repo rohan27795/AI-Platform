@@ -10,6 +10,7 @@ from app.api.v1 import (
     live,
     moderation,
     policies,
+    reports,
     users,
     videos,
     webhooks,
@@ -29,3 +30,4 @@ api_router.include_router(audit.router)
 api_router.include_router(alerts.router)
 api_router.include_router(api_keys.router)
 api_router.include_router(agent_audit.router)
+api_router.include_router(reports.router)

@@ -416,6 +416,7 @@ async def bulk_delete_videos(
 @router.delete(
     "/{video_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
     summary="Soft-delete a video",
 )
 async def delete_video(

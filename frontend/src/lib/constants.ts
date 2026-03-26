@@ -31,6 +31,8 @@ export const ROUTES = {
   live: '/live',
   liveStream: (id: string) => `/live/${id}`,
   apiKeys: '/dashboard/api-keys',
+  reports: '/reports',
+  reportBuilder: '/reports/builder',
 } as const;
 
 export const PAGE_SIZE_DEFAULT = 20;
