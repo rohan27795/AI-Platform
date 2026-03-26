@@ -215,18 +215,18 @@ export function LandingFooter() {
           {/* Legal links */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {[
-              { label: 'Privacy Policy', href: '#' },
-              { label: 'Terms & Conditions', href: '#' },
-              { label: 'Cookie Policy', href: '#' },
-              { label: 'GDPR Compliance', href: '#security' },
+              { label: 'Privacy Policy', href: '/legal/privacy-policy' },
+              { label: 'Terms & Conditions', href: '/legal/terms-conditions' },
+              { label: 'Cookie Policy', href: '/legal/cookie-policy' },
+              { label: 'GDPR Compliance', href: '/legal/gdpr-compliance' },
             ].map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 className="text-slate-600 hover:text-slate-400 text-xs transition-colors"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </div>
 
