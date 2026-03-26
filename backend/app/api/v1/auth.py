@@ -133,6 +133,10 @@ async def register(
     db.add(user)
     await db.flush()
 
+    from app.services.billing_service import ensure_default_subscription
+
+    await ensure_default_subscription(db, user.id)
+
     user_id = str(user.id)
     access_token = create_access_token(user_id, extra={"role": user.role.value})
     refresh_token = create_refresh_token(user_id)

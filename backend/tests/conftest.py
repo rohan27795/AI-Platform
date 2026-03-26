@@ -14,6 +14,8 @@ from app.dependencies import get_db, get_redis
 from app.main import app
 from app.models.base import Base
 
+import app.models  # noqa: F401 — register all SQLAlchemy tables on metadata
+
 # ── In-memory SQLite engine for tests ────────────────────────────────────────
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"

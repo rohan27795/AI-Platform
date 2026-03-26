@@ -542,3 +542,9 @@ uM @ fd9d1056-24e22c6ebbb5f7da.js:1
 when i click on generate report, it closes the report configuration tab and went back to landing page of report generation
 ---
 
+### 2026-03-26 18:00 UTC
+[Timestamp: 2026-03-26T18:00:00Z]
+[Prompt:]
+(continued) Billing tab for users: subscription, past payments, downloadable invoices. Admin: revenue tracking with daily / weekly / monthly / all-time filters, growth dashboard, and Subscribers list (all registered users plus “Stay in the loop” signups). Complete frontend wiring and tests.
+---
+

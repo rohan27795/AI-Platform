@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
+  ContactRound,
+  CreditCard,
   FileText,
   Film,
   KeyRound,
@@ -12,6 +14,7 @@ import {
   Settings,
   Shield,
   ShieldAlert,
+  TrendingUp,
   Upload,
   Users,
 } from 'lucide-react';
@@ -36,9 +39,12 @@ const navItems: NavItem[] = [
   { label: 'Policies', href: ROUTES.moderationPolicies, icon: Shield },
   { label: 'Live Streams', href: ROUTES.live, icon: Radio },
   { label: 'API Keys', href: ROUTES.apiKeys, icon: KeyRound },
+  { label: 'Billing', href: ROUTES.billing, icon: CreditCard },
   { label: 'Reports', href: ROUTES.reports, icon: FileText, adminOnly: true },
   { label: 'User Management', href: ROUTES.userManagement, icon: Users, adminOnly: true },
   { label: 'Explainability & Audit Trail', href: ROUTES.auditTrail, icon: ScrollText, adminOnly: true },
+  { label: 'Revenue', href: ROUTES.adminRevenue, icon: TrendingUp, adminOnly: true },
+  { label: 'Subscribers', href: ROUTES.adminSubscribers, icon: ContactRound, adminOnly: true },
 ];
 
 const bottomNavItems: NavItem[] = [
