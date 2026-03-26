@@ -17,7 +17,7 @@ export const ROUTES = {
   login: '/login',
   register: '/register',
   dashboard: '/dashboard',
-  analytics: '/dashboard/analytics',
+  analytics: '/dashboard',
   settings: '/dashboard/settings',
   profile: '/dashboard/profile',
   userManagement: '/dashboard/users',
