@@ -383,4 +383,162 @@ Still the agent auditing is not happening. I have processed few videos form diff
 Access Audit is logging only the success logins. none of the failed attempts were logged. check it
 ---
 
+### 2026-03-25 18:30 UTC
+[Timestamp: 2026-03-25T18:30:00Z]
+[Prompt:]
+@c:\Users\Anu\.cursor\projects\e-EURON-AI-PRODUCT-ENG-Project-6-AI-Video-Intelligence-Content-Moderation-Platform\terminals\1.txt:949-1036
+---
+
+### 2026-03-26 02:45 UTC
+[Timestamp: 2026-03-26T02:45:00Z]
+[Prompt:]
+   File "/usr/local/lib/python3.12/site-packages/uvicorn/main.py", line 410, in main
+backend-1   | ... AssertionError: Status code 204 must not have a response body
+---
+
+
+### 2026-03-26 03:04 UTC
+[Timestamp: 2026-03-26T03:04:02.7986099Z]
+[Prompt:]
+
+1118-c119792edcd66f02.js:1  POST http://localhost:8000/api/v1/api/v1/reports 404 (Not Found)
+(anonymous) @ 1118-c119792edcd66f02.js:1
+xhr @ 1118-c119792edcd66f02.js:1
+to @ 1118-c119792edcd66f02.js:1
+Promise.then
+_request @ 1118-c119792edcd66f02.js:1
+request @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+post @ page-276018b86879f558.js:1
+mutationFn @ page-276018b86879f558.js:1
+fn @ 2028-c6a78e2f995b4741.js:1
+m @ 5021-59f5907a12ad7b1f.js:1
+start @ 5021-59f5907a12ad7b1f.js:1
+execute @ 2028-c6a78e2f995b4741.js:1
+await in execute
+mutate @ 2028-c6a78e2f995b4741.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+onClick @ page-276018b86879f558.js:1
+a_ @ fd9d1056-24e22c6ebbb5f7da.js:1
+aR @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+sF @ fd9d1056-24e22c6ebbb5f7da.js:1
+sM @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+o4 @ fd9d1056-24e22c6ebbb5f7da.js:1
+iV @ fd9d1056-24e22c6ebbb5f7da.js:1
+sU @ fd9d1056-24e22c6ebbb5f7da.js:1
+uR @ fd9d1056-24e22c6ebbb5f7da.js:1
+uM @ fd9d1056-24e22c6ebbb5f7da.js:1
+1118-c119792edcd66f02.js:1  POST http://localhost:8000/api/v1/api/v1/reports/preview 404 (Not Found)
+(anonymous) @ 1118-c119792edcd66f02.js:1
+xhr @ 1118-c119792edcd66f02.js:1
+to @ 1118-c119792edcd66f02.js:1
+Promise.then
+_request @ 1118-c119792edcd66f02.js:1
+request @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+post @ page-276018b86879f558.js:1
+mutationFn @ page-276018b86879f558.js:1
+fn @ 2028-c6a78e2f995b4741.js:1
+m @ 5021-59f5907a12ad7b1f.js:1
+start @ 5021-59f5907a12ad7b1f.js:1
+execute @ 2028-c6a78e2f995b4741.js:1
+await in execute
+mutate @ 2028-c6a78e2f995b4741.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+onClick @ page-276018b86879f558.js:1
+a_ @ fd9d1056-24e22c6ebbb5f7da.js:1
+aR @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+sF @ fd9d1056-24e22c6ebbb5f7da.js:1
+sM @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+o4 @ fd9d1056-24e22c6ebbb5f7da.js:1
+iV @ fd9d1056-24e22c6ebbb5f7da.js:1
+sU @ fd9d1056-24e22c6ebbb5f7da.js:1
+uR @ fd9d1056-24e22c6ebbb5f7da.js:1
+uM @ fd9d1056-24e22c6ebbb5f7da.js:1
+
+---
+
+### 2026-03-26 03:15 UTC
+[Timestamp: 2026-03-26T03:15:00Z]
+[Prompt:]
+two error, when I select Generate PDF, it throws following error. Report generation failed: An unexpected error occurred. Please try again.
+1118-c119792edcd66f02.js:1  POST http://localhost:8000/api/v1/reports/ 405 (Method Not Allowed)
+(anonymous) @ 1118-c119792edcd66f02.js:1
+xhr @ 1118-c119792edcd66f02.js:1
+to @ 1118-c119792edcd66f02.js:1
+Promise.then
+_request @ 1118-c119792edcd66f02.js:1
+request @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+post @ page-f12350e43fbe6101.js:1
+mutationFn @ page-f12350e43fbe6101.js:1
+fn @ 2028-c6a78e2f995b4741.js:1
+m @ 5021-59f5907a12ad7b1f.js:1
+start @ 5021-59f5907a12ad7b1f.js:1
+execute @ 2028-c6a78e2f995b4741.js:1
+await in execute
+mutate @ 2028-c6a78e2f995b4741.js:1
+(anonymous) @ 2028-c6a78e2f995b4741.js:1
+onClick @ page-f12350e43fbe6101.js:1
+a_ @ fd9d1056-24e22c6ebbb5f7da.js:1
+aR @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+sF @ fd9d1056-24e22c6ebbb5f7da.js:1
+sM @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+o4 @ fd9d1056-24e22c6ebbb5f7da.js:1
+iV @ fd9d1056-24e22c6ebbb5f7da.js:1
+sU @ fd9d1056-24e22c6ebbb5f7da.js:1
+uR @ fd9d1056-24e22c6ebbb5f7da.js:1
+uM @ fd9d1056-24e22c6ebbb5f7da.js:1
+
+
+
+and another When I select Agent Performance, it is throwing Preview failed: An unexpected error occurred. Please try again.
+builder:1 Access to XMLHttpRequest at 'http://localhost:8000/api/v1/reports/preview' from origin 'http://localhost:3000' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+1118-c119792edcd66f02.js:1  POST http://localhost:8000/api/v1/reports/preview net::ERR_FAILED 500 (Internal Server Error)
+(anonymous) @ 1118-c119792edcd66f02.js:1
+xhr @ 1118-c119792edcd66f02.js:1
+to @ 1118-c119792edcd66f02.js:1
+Promise.then
+_request @ 1118-c119792edcd66f02.js:1
+request @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+(anonymous) @ 1118-c119792edcd66f02.js:1
+post @ page-f12350e43fbe6101.js:1
+mutationFn @ page-f12350e43fbe6101.js:1
+fn @ 2028-c6a78e2f995b4741.js:1
+m @ 5021-59f5907a12ad7b1f.js:1
+start @ 5021-59f5907a12ad7b1f.js:1
+execute @ 2028-c6a78e2f995b4741.js:1
+await in execute
+mutate @ 2028-c6a78e2f995b4741.js:1
+(anonymous) @ 2028-c6a78e2f995b4741.js:1
+onClick @ page-f12350e43fbe6101.js:1
+a_ @ fd9d1056-24e22c6ebbb5f7da.js:1
+aR @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+sF @ fd9d1056-24e22c6ebbb5f7da.js:1
+sM @ fd9d1056-24e22c6ebbb5f7da.js:1
+(anonymous) @ fd9d1056-24e22c6ebbb5f7da.js:1
+o4 @ fd9d1056-24e22c6ebbb5f7da.js:1
+iV @ fd9d1056-24e22c6ebbb5f7da.js:1
+sU @ fd9d1056-24e22c6ebbb5f7da.js:1
+uR @ fd9d1056-24e22c6ebbb5f7da.js:1
+uM @ fd9d1056-24e22c6ebbb5f7da.js:1
+ 
+---
+
+### 2026-03-26 03:33 UTC
+[Timestamp: 2026-03-26T03:33:17.3529338Z]
+[Prompt:]
+when i click on generate report, it closes the report configuration tab and went back to landing page of report generation
+---
 

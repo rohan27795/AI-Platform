@@ -8,6 +8,7 @@ from app.models.policy import Policy
 from app.models.webhook import WebhookEndpoint
 from app.models.api_key import ApiKey
 from app.models.agent_audit import AgentAuditLog, AgentAuditStatus
+from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportType
 
 __all__ = [
     "Base",
@@ -21,4 +22,5 @@ __all__ = [
     "ApiKey",
     "AgentAuditLog",
     "AgentAuditStatus",
+    "ReportTemplate", "ReportJob", "ReportType", "ReportStatus",
 ]

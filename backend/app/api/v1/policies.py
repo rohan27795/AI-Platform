@@ -255,6 +255,7 @@ async def update_policy(
 @router.delete(
     "/{policy_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
     summary="Delete a custom policy (default policies cannot be deleted)",
 )
 async def delete_policy(

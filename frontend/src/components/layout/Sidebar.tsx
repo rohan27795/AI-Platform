@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
+  FileText,
   Film,
   KeyRound,
   LayoutDashboard,
@@ -37,6 +38,7 @@ const navItems: NavItem[] = [
   { label: 'Live Streams', href: ROUTES.live, icon: Radio },
   { label: 'Analytics', href: ROUTES.analytics, icon: BarChart3 },
   { label: 'API Keys', href: ROUTES.apiKeys, icon: KeyRound },
+  { label: 'Reports', href: ROUTES.reports, icon: FileText, adminOnly: true },
   { label: 'User Management', href: ROUTES.userManagement, icon: Users, adminOnly: true },
   { label: 'Explainability & Audit Trail', href: ROUTES.auditTrail, icon: ScrollText, adminOnly: true },
 ];
