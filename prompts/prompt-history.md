@@ -377,4 +377,10 @@ Where is the Agent audit tab. Icannot see the functionality added in the applica
 Still the agent auditing is not happening. I have processed few videos form different users. Nothing is visible in the Agent audit tab of admin.
 ---
 
+### 2026-03-26 12:00 UTC
+[Timestamp: 2026-03-26T12:00:00Z]
+[Prompt:]
+Access Audit is logging only the success logins. none of the failed attempts were logged. check it
+---
+
 

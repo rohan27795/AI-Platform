@@ -70,7 +70,34 @@ async def _log_access(
         user_agent=request.headers.get("user-agent"),
     )
     db.add(log)
-    # flush so the record is persisted in the same transaction as the auth action
+
+
+async def _log_access_and_commit(
+    db: AsyncSession,
+    *,
+    action: AuditAction,
+    status: AuditStatus,
+    email: str,
+    request: Request,
+    user: User | None = None,
+    failure_reason: str | None = None,
+) -> None:
+    """
+    Persist an access audit row and commit immediately.
+
+    Used when the handler will raise afterward: ``get_db`` rolls back the
+    session on exceptions, which would otherwise discard a mere flush().
+    """
+    await _log_access(
+        db,
+        action=action,
+        status=status,
+        email=email,
+        request=request,
+        user=user,
+        failure_reason=failure_reason,
+    )
+    await db.commit()
 
 
 # ── POST /auth/register ───────────────────────────────────────────────────────
@@ -140,37 +167,33 @@ async def login(
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
 
-    # Wrong password or unknown email
+    # Wrong password or unknown email — commit audit before raise (get_db rolls back on error)
     if user is None:
-        await _log_access(
+        await _log_access_and_commit(
             db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
             email=body.email, request=request, failure_reason="user_not_found",
         )
-        await db.flush()
         raise UnauthorizedError("Invalid email or password.")
 
     if not verify_password(body.password, user.password_hash):
-        await _log_access(
+        await _log_access_and_commit(
             db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
             email=body.email, request=request, user=user, failure_reason="invalid_password",
         )
-        await db.flush()
         raise UnauthorizedError("Invalid email or password.")
 
     if user.is_blocked:
-        await _log_access(
+        await _log_access_and_commit(
             db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
             email=body.email, request=request, user=user, failure_reason="account_blocked",
         )
-        await db.flush()
         raise ForbiddenError("Your account has been permanently blocked. Contact an administrator.")
 
     if not user.is_active:
-        await _log_access(
+        await _log_access_and_commit(
             db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
             email=body.email, request=request, user=user, failure_reason="account_suspended",
         )
-        await db.flush()
         raise ForbiddenError("Your account has been suspended. Contact an administrator.")
 
     # Success
