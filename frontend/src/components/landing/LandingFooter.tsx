@@ -6,31 +6,17 @@ import { Shield, Github, Twitter, Linkedin, Send, Loader2 } from 'lucide-react';
 import { API_BASE_URL, API_V1 } from '@/lib/constants';
 
 const footerLinks = {
-  Product: [
-    { label: 'Features', href: '#features' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'AI Agents', href: '#ai-agents' },
-    { label: 'Integrations', href: '#integrations' },
-    { label: 'Security', href: '#security' },
-    { label: 'Pricing', href: '#pricing' },
-  ],
-  'Use Cases': [
-    { label: 'Video Platforms', href: '#use-cases' },
-    { label: 'EdTech', href: '#use-cases' },
-    { label: 'Social Media', href: '#use-cases' },
-    { label: 'Surveillance', href: '#use-cases' },
-  ],
   Developers: [
-    { label: 'API Reference', href: '#integrations' },
-    { label: 'Webhooks Guide', href: '#integrations' },
-    { label: 'SDK Documentation', href: '#integrations' },
-    { label: 'Integration Guide', href: '#integrations' },
-    { label: 'Developer Portal', href: '/register' },
+    { label: 'API Reference', href: '/docs/api-reference' },
+    { label: 'Webhooks Guide', href: '/docs/webhooks' },
+    { label: 'SDK Documentation', href: '/docs/sdk' },
+    { label: 'Integration Guide', href: '/docs/integrations' },
+    { label: 'Developer Portal', href: '/docs/developer-portal' },
   ],
   Company: [
-    { label: 'About', href: '#' },
-    { label: 'Contact Us', href: '#' },
-    { label: 'Support', href: '#' },
+    { label: 'About', href: '/about' },
+    { label: 'Contact Us', href: '/contact' },
+    { label: 'Support', href: '/support' },
     { label: 'FAQ', href: '#faq' },
   ],
 };
@@ -148,7 +134,7 @@ export function LandingFooter() {
         </div>
 
         {/* Main footer grid */}
-        <div className="py-14 grid grid-cols-2 md:grid-cols-6 gap-10">
+        <div className="py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
           {/* Brand column */}
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2.5 mb-4">
@@ -190,12 +176,12 @@ export function LandingFooter() {
               <ul className="space-y-3">
                 {links.map((link) => (
                   <li key={link.label}>
-                    <a
+                    <Link
                       href={link.href}
                       className="text-slate-500 hover:text-slate-300 text-sm transition-colors"
                     >
                       {link.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

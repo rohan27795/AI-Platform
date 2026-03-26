@@ -36,6 +36,15 @@ export const ROUTES = {
   adminSubscribers: '/dashboard/subscribers',
   reports: '/reports',
   reportBuilder: '/reports/builder',
+  supportTickets: '/dashboard/support-tickets',
+  about: '/about',
+  contact: '/contact',
+  support: '/support',
+  docsApiReference: '/docs/api-reference',
+  docsWebhooks: '/docs/webhooks',
+  docsSdk: '/docs/sdk',
+  docsIntegrations: '/docs/integrations',
+  developerPortal: '/docs/developer-portal',
 } as const;
 
 export const PAGE_SIZE_DEFAULT = 20;
