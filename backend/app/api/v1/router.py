@@ -14,6 +14,7 @@ from app.api.v1 import (
     newsletter,
     policies,
     reports,
+    support_tickets,
     users,
     videos,
     webhooks,
@@ -37,3 +38,4 @@ api_router.include_router(alerts.router)
 api_router.include_router(api_keys.router)
 api_router.include_router(agent_audit.router)
 api_router.include_router(reports.router)
+api_router.include_router(support_tickets.router)

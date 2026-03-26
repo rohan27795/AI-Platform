@@ -11,6 +11,7 @@ from app.models.agent_audit import AgentAuditLog, AgentAuditStatus
 from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportType
 from app.models.newsletter import NewsletterSignup
 from app.models.billing import BillingPayment, PaymentStatus, SubscriptionPlan, SubscriptionStatus, UserSubscription
+from app.models.support_ticket import SupportTicket, TicketStatus, TicketPriority
 
 __all__ = [
     "Base",
@@ -28,4 +29,5 @@ __all__ = [
     "NewsletterSignup",
     "UserSubscription", "BillingPayment",
     "SubscriptionPlan", "SubscriptionStatus", "PaymentStatus",
+    "SupportTicket", "TicketStatus", "TicketPriority",
 ]

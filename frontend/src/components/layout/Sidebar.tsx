@@ -8,6 +8,7 @@ import {
   CreditCard,
   FileText,
   Film,
+  Headphones,
   KeyRound,
   Radio,
   ScrollText,
@@ -45,6 +46,7 @@ const navItems: NavItem[] = [
   { label: 'Explainability & Audit Trail', href: ROUTES.auditTrail, icon: ScrollText, adminOnly: true },
   { label: 'Revenue', href: ROUTES.adminRevenue, icon: TrendingUp, adminOnly: true },
   { label: 'Subscribers', href: ROUTES.adminSubscribers, icon: ContactRound, adminOnly: true },
+  { label: 'Support Tickets', href: ROUTES.supportTickets, icon: Headphones, adminOnly: true },
 ];
 
 const bottomNavItems: NavItem[] = [
