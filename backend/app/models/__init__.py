@@ -9,6 +9,8 @@ from app.models.webhook import WebhookEndpoint
 from app.models.api_key import ApiKey
 from app.models.agent_audit import AgentAuditLog, AgentAuditStatus
 from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportType
+from app.models.newsletter import NewsletterSignup
+from app.models.billing import BillingPayment, PaymentStatus, SubscriptionPlan, SubscriptionStatus, UserSubscription
 
 __all__ = [
     "Base",
@@ -23,4 +25,7 @@ __all__ = [
     "AgentAuditLog",
     "AgentAuditStatus",
     "ReportTemplate", "ReportJob", "ReportType", "ReportStatus",
+    "NewsletterSignup",
+    "UserSubscription", "BillingPayment",
+    "SubscriptionPlan", "SubscriptionStatus", "PaymentStatus",
 ]

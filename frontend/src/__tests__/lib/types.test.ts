@@ -81,6 +81,9 @@ describe('ROUTES constants (F-15)', () => {
     expect(typeof ROUTES.videos).toBe('string');
     expect(typeof ROUTES.moderationQueue).toBe('string');
     expect(typeof ROUTES.live).toBe('string');
+    expect(typeof ROUTES.billing).toBe('string');
+    expect(typeof ROUTES.adminRevenue).toBe('string');
+    expect(typeof ROUTES.adminSubscribers).toBe('string');
   });
 
   it('dynamic routes are functions returning strings', () => {

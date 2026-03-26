@@ -31,6 +31,9 @@ export const ROUTES = {
   live: '/live',
   liveStream: (id: string) => `/live/${id}`,
   apiKeys: '/dashboard/api-keys',
+  billing: '/dashboard/billing',
+  adminRevenue: '/dashboard/revenue',
+  adminSubscribers: '/dashboard/subscribers',
   reports: '/reports',
   reportBuilder: '/reports/builder',
 } as const;
