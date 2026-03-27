@@ -148,6 +148,26 @@ async def register(
     )
 
     logger.info("user_registered", user_id=user_id, email=user.email)
+
+    # Welcome notifications — email always; WhatsApp if number provided
+    from app.services.notification_dispatcher import dispatch_async
+    channels = ["email", "in_app"]
+    if user.whatsapp_number:
+        channels.append("whatsapp")
+    await dispatch_async(
+        db=db,
+        user=user,
+        channels=channels,
+        event_type="user.registered",
+        title="Welcome to VidShield AI",
+        message=(
+            f"Hi {user.name or user.email}, your account has been created successfully. "
+            "Start uploading videos for AI-powered content moderation."
+        ),
+        priority="medium",
+        extra={"user_name": user.name or user.email},
+    )
+
     return LoginResponse(
         user=UserResponse.model_validate(user),
         access_token=access_token,

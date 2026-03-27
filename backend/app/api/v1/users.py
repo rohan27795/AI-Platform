@@ -51,6 +51,24 @@ async def change_own_password(
     current_user.password_hash = hash_password(body.new_password)
     await db.flush()
     logger.info("user_changed_own_password", user_id=str(current_user.id))
+
+    from app.services.notification_dispatcher import dispatch_async
+    channels = ["email", "in_app"]
+    if current_user.whatsapp_number:
+        channels.append("whatsapp")
+    await dispatch_async(
+        db=db,
+        user=current_user,
+        channels=channels,
+        event_type="user.password_changed",
+        title="Password changed",
+        message=(
+            "Your VidShield AI password was changed successfully. "
+            "If you did not make this change, contact support immediately."
+        ),
+        priority="high",
+    )
+
     return UserResponse.model_validate(current_user)
 
 
@@ -82,6 +100,18 @@ async def update_own_profile(
         current_user.country = body.country
     await db.flush()
     logger.info("user_updated_own_profile", user_id=str(current_user.id))
+
+    from app.services.notification_dispatcher import dispatch_async
+    await dispatch_async(
+        db=db,
+        user=current_user,
+        channels=["email", "in_app"],
+        event_type="user.profile_updated",
+        title="Profile updated",
+        message="Your VidShield AI profile has been updated successfully.",
+        priority="low",
+    )
+
     return UserResponse.model_validate(current_user)
 
 

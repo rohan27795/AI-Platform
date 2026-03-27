@@ -54,6 +54,14 @@ celery_app.conf.update(
     },
     # Result expiry (24 h)
     result_expires=86_400,
+    # Celery Beat: scheduled tasks
+    beat_schedule={
+        "daily-digest-0800-utc": {
+            "task": "app.workers.notification_tasks.send_daily_digests_beat_task",
+            "schedule": 86_400,  # every 24 hours
+            "options": {"queue": "notifications"},
+        },
+    },
 )
 
 celery_app.autodiscover_tasks(
