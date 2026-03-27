@@ -30,18 +30,19 @@ interface NavItem {
   href: string;
   icon: React.ElementType;
   adminOnly?: boolean;
+  tourId?: string;
 }
 
 const navItems: NavItem[] = [
-  { label: 'Overview', href: ROUTES.dashboard, icon: BarChart3 },
+  { label: 'Overview', href: ROUTES.dashboard, icon: BarChart3, tourId: 'nav-overview' },
   { label: 'Videos', href: ROUTES.videos, icon: Film },
-  { label: 'Upload', href: ROUTES.videoUpload, icon: Upload },
-  { label: 'Moderation Queue', href: ROUTES.moderationQueue, icon: ShieldAlert },
+  { label: 'Upload', href: ROUTES.videoUpload, icon: Upload, tourId: 'nav-upload' },
+  { label: 'Moderation Queue', href: ROUTES.moderationQueue, icon: ShieldAlert, tourId: 'nav-moderation' },
   { label: 'Policies', href: ROUTES.moderationPolicies, icon: Shield },
-  { label: 'Live Streams', href: ROUTES.live, icon: Radio },
+  { label: 'Live Streams', href: ROUTES.live, icon: Radio, tourId: 'nav-live' },
   { label: 'API Keys', href: ROUTES.apiKeys, icon: KeyRound },
   { label: 'Billing', href: ROUTES.billing, icon: CreditCard },
-  { label: 'Reports', href: ROUTES.reports, icon: FileText, adminOnly: true },
+  { label: 'Reports', href: ROUTES.reports, icon: FileText, adminOnly: true, tourId: 'nav-reports' },
   { label: 'User Management', href: ROUTES.userManagement, icon: Users, adminOnly: true },
   { label: 'Explainability & Audit Trail', href: ROUTES.auditTrail, icon: ScrollText, adminOnly: true },
   { label: 'Revenue', href: ROUTES.adminRevenue, icon: TrendingUp, adminOnly: true },
@@ -50,7 +51,7 @@ const navItems: NavItem[] = [
 ];
 
 const bottomNavItems: NavItem[] = [
-  { label: 'Settings', href: ROUTES.settings, icon: Settings },
+  { label: 'Settings', href: ROUTES.settings, icon: Settings, tourId: 'nav-settings' },
 ];
 
 interface SidebarProps {
@@ -90,6 +91,7 @@ export function Sidebar({ className }: SidebarProps) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  data-tour={item.tourId}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                     pathname === item.href || pathname.startsWith(item.href + '/')
@@ -116,6 +118,7 @@ export function Sidebar({ className }: SidebarProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                data-tour={item.tourId}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                   pathname === item.href
