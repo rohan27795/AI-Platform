@@ -47,6 +47,16 @@ class Settings(BaseSettings):
     PINECONE_API_KEY: str = ""
     PINECONE_INDEX: str = "vidshield-embeddings"
 
+    # ── SendGrid (Email notifications) ───────────────────────
+    SENDGRID_API_KEY: str = ""
+    SENDGRID_FROM_EMAIL: str = "noreply@vidshield.ai"
+    SENDGRID_FROM_NAME: str = "VidShield AI"
+
+    # ── Twilio (WhatsApp notifications) ──────────────────────
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_WHATSAPP_NUMBER: str = "whatsapp:+14155238886"
+
     # ── Sentry ───────────────────────────────────────────────
     SENTRY_DSN: str = ""
 
