@@ -159,6 +159,47 @@ module "ecs" {
   tags = var.tags
 }
 
+# ── Module: WAF — CLOUDFRONT scope (W-02a) ────────────────────────────────────
+# Must be in us-east-1 for CloudFront. Since our default region is us-east-1
+# this module uses the default provider. If you deploy to another region,
+# add a provider alias and pass it here via `providers`.
+
+module "waf_cloudfront" {
+  source = "./modules/waf"
+
+  project     = var.project
+  environment = var.environment
+  scope       = "CLOUDFRONT"
+
+  ip_rate_limit           = var.waf_ip_rate_limit
+  enable_crs              = var.waf_enable_crs
+  enable_ip_reputation    = var.waf_enable_ip_reputation
+  enable_known_bad_inputs = var.waf_enable_known_bad_inputs
+  tags                    = var.tags
+}
+
+# ── Module: WAF — REGIONAL scope for ALB (W-02b) ──────────────────────────────
+
+module "waf_alb" {
+  source = "./modules/waf"
+
+  project     = var.project
+  environment = var.environment
+  scope       = "REGIONAL"
+
+  ip_rate_limit           = var.waf_ip_rate_limit
+  enable_crs              = var.waf_enable_crs
+  enable_ip_reputation    = var.waf_enable_ip_reputation
+  enable_known_bad_inputs = var.waf_enable_known_bad_inputs
+  tags                    = var.tags
+}
+
+# Attach the REGIONAL WebACL to the ALB
+resource "aws_wafv2_web_acl_association" "alb" {
+  resource_arn = module.ecs.alb_arn
+  web_acl_arn  = module.waf_alb.web_acl_arn
+}
+
 # ── Module: CloudFront CDN (I-05) ─────────────────────────────────────────────
 
 module "cloudfront" {
@@ -174,6 +215,7 @@ module "cloudfront" {
   price_class     = var.cloudfront_price_class
   certificate_arn = var.certificate_arn
   domain_aliases  = var.domain_aliases
+  web_acl_id      = module.waf_cloudfront.web_acl_arn
   tags            = var.tags
 }
 

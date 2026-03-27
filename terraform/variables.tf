@@ -223,6 +223,32 @@ variable "cors_origins" {
   default = "[\"*\"]"
 }
 
+# ── WAF ────────────────────────────────────────────────────────────────────────
+
+variable "waf_ip_rate_limit" {
+  description = "Max requests per IP per 5-minute window before WAF blocks the IP. AWS minimum: 100."
+  type        = number
+  default     = 2000
+}
+
+variable "waf_enable_crs" {
+  description = "Enable AWS Managed Core Rule Set (OWASP Top 10 protections)."
+  type        = bool
+  default     = true
+}
+
+variable "waf_enable_ip_reputation" {
+  description = "Enable AWS Managed IP Reputation list (botnet / tor exit node blocking)."
+  type        = bool
+  default     = true
+}
+
+variable "waf_enable_known_bad_inputs" {
+  description = "Enable AWS Managed Known Bad Inputs rule set (Log4j, SSRF, etc.)."
+  type        = bool
+  default     = true
+}
+
 # ── Monitoring ─────────────────────────────────────────────────────────────────
 
 variable "alarm_email" {

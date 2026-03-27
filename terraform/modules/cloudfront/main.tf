@@ -57,6 +57,7 @@ resource "aws_cloudfront_distribution" "this" {
   comment             = "${local.name_prefix} CDN"
   aliases             = length(var.domain_aliases) > 0 ? var.domain_aliases : null
   default_root_object = ""
+  web_acl_id          = var.web_acl_id != "" ? var.web_acl_id : null
 
   # Origin 1: ALB (API + frontend SSR)
   origin {
