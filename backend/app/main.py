@@ -17,7 +17,7 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import setup_logging
-from app.core.middleware import DataWrapperMiddleware, RequestContextMiddleware
+from app.core.middleware import DataWrapperMiddleware, RateLimitMiddleware, RequestContextMiddleware
 
 
 @asynccontextmanager
@@ -51,8 +51,11 @@ def create_app() -> FastAPI:
     )
 
     # ── Middleware ────────────────────────────────────────────────────────────
+    # NOTE: Starlette middleware stack runs in reverse registration order.
+    # Outer → Inner: CORS → RateLimit → RequestContext → DataWrapper
     app.add_middleware(DataWrapperMiddleware)
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
