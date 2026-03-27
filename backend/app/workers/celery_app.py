@@ -47,6 +47,7 @@ celery_app.conf.update(
     task_routes={
         "app.workers.video_tasks.*": {"queue": "video"},
         "app.workers.moderation_tasks.*": {"queue": "moderation"},
+        "app.workers.stream_tasks.*":     {"queue": "streams"},
         "app.workers.analytics_tasks.*": {"queue": "analytics"},
         "app.workers.cleanup_tasks.*": {"queue": "cleanup"},
         "app.workers.report_tasks.*": {"queue": "reports"},
@@ -72,6 +73,7 @@ celery_app.autodiscover_tasks(
         "app.workers.cleanup_tasks",
         "app.workers.report_tasks",
         "app.workers.notification_tasks",
+        "app.workers.stream_tasks",
     ]
 )
 
