@@ -1,5 +1,7 @@
+import hashlib
+import secrets
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import redis.asyncio as aioredis
@@ -22,13 +24,16 @@ from app.core.security import (
 )
 from app.dependencies import get_db, get_redis
 from app.models.audit import AccessAuditLog, AuditAction, AuditStatus
+from app.models.password_reset import PasswordResetToken
 from app.models.user import User, UserRole
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
     MessageResponse,
     RefreshRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     TokenPair,
 )
 from app.schemas.user import UserResponse
@@ -324,3 +329,146 @@ async def logout(
 )
 async def me(current_user: CurrentUser) -> UserResponse:
     return UserResponse.model_validate(current_user)
+
+
+# ── POST /auth/forgot-password ────────────────────────────────────────────────
+
+_RATE_LIMIT_WINDOW = 900  # 15 minutes in seconds
+_RATE_LIMIT_PREFIX = "pwd_reset_rl:"
+
+
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    summary="Request a password reset email",
+)
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    redis: Annotated[aioredis.Redis, Depends(get_redis)],
+) -> MessageResponse:
+    """
+    Send a password reset link to the given email address.
+
+    Always returns HTTP 200 with the same message regardless of whether the
+    email exists, to prevent user enumeration.
+
+    Rate limited: max 3 requests per email per 15 minutes.
+    """
+    # Normalise email for the rate-limit key (avoid leaking raw email into Redis)
+    email_key = hashlib.sha256(body.email.lower().encode()).hexdigest()
+    rl_key = f"{_RATE_LIMIT_PREFIX}{email_key}"
+
+    count = await redis.incr(rl_key)
+    if count == 1:
+        await redis.expire(rl_key, _RATE_LIMIT_WINDOW)
+    if count > settings.PASSWORD_RESET_RATE_LIMIT:
+        logger.warning("forgot_password_rate_limited", email_hash=email_key)
+        # Return the same generic message — never expose rate-limit details
+        return MessageResponse(
+            message="If an account with that email exists, a reset link has been sent."
+        )
+
+    # Look up user — do NOT reveal whether email exists in any error response
+    result = await db.execute(select(User).where(User.email == body.email.lower()))
+    user = result.scalar_one_or_none()
+
+    if user and user.is_active and not user.is_blocked:
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+        expires_at = datetime.now(UTC) + timedelta(
+            minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+        )
+
+        reset_token = PasswordResetToken(
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+            ip_address=_get_client_ip(request),
+        )
+        db.add(reset_token)
+        await db.flush()
+
+        reset_url = (
+            f"{settings.FRONTEND_URL}/reset-password?token={raw_token}"
+        )
+
+        try:
+            from app.services.email_service import EmailService
+            EmailService().send_password_reset(
+                to_email=user.email,
+                user_name=user.name or user.email,
+                reset_url=reset_url,
+                expires_minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES,
+            )
+        except Exception as exc:
+            logger.error("forgot_password_email_failed", user_id=str(user.id), error=str(exc))
+
+        logger.info("forgot_password_token_issued", user_id=str(user.id))
+
+    return MessageResponse(
+        message="If an account with that email exists, a reset link has been sent."
+    )
+
+
+# ── POST /auth/reset-password ─────────────────────────────────────────────────
+
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    summary="Reset password using a valid reset token",
+)
+async def reset_password(
+    body: ResetPasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> MessageResponse:
+    """
+    Validate the reset token and update the user's password.
+
+    Tokens are single-use and expire after PASSWORD_RESET_TOKEN_EXPIRE_MINUTES.
+    """
+    token_hash = hashlib.sha256(body.token.encode()).hexdigest()
+
+    result = await db.execute(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+    )
+    reset_token = result.scalar_one_or_none()
+
+    if reset_token is None:
+        raise UnauthorizedError("Invalid or expired password reset token.")
+
+    if reset_token.used_at is not None:
+        raise UnauthorizedError("This password reset link has already been used.")
+
+    if reset_token.expires_at.replace(tzinfo=UTC) < datetime.now(UTC):
+        raise UnauthorizedError("This password reset link has expired. Please request a new one.")
+
+    user_result = await db.execute(
+        select(User).where(User.id == reset_token.user_id, User.is_active.is_(True))
+    )
+    user = user_result.scalar_one_or_none()
+    if user is None or user.is_blocked:
+        raise UnauthorizedError("Invalid or expired password reset token.")
+
+    # Update password
+    user.password_hash = hash_password(body.new_password)
+
+    # Mark token as used (one-time use)
+    reset_token.used_at = datetime.now(UTC)
+
+    await db.flush()
+
+    logger.info("password_reset_success", user_id=str(user.id))
+
+    # Send confirmation email (non-fatal)
+    try:
+        from app.services.email_service import EmailService
+        EmailService().send_password_reset_confirmation(
+            to_email=user.email,
+            user_name=user.name or user.email,
+        )
+    except Exception as exc:
+        logger.error("reset_password_confirmation_email_failed", user_id=str(user.id), error=str(exc))
+
+    return MessageResponse(message="Your password has been reset successfully. You can now log in.")

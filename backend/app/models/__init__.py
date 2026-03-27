@@ -12,6 +12,7 @@ from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportTyp
 from app.models.newsletter import NewsletterSignup
 from app.models.billing import BillingPayment, PaymentStatus, SubscriptionPlan, SubscriptionStatus, UserSubscription
 from app.models.support_ticket import SupportTicket, TicketStatus, TicketPriority
+from app.models.password_reset import PasswordResetToken
 from app.models.notification import (
     Notification,
     NotificationPreference,
@@ -43,4 +44,5 @@ __all__ = [
     "NotificationChannel", "NotificationStatus",
     "NotificationPriority", "NotificationFrequency",
     "NOTIFICATION_EVENT_TYPES",
+    "PasswordResetToken",
 ]

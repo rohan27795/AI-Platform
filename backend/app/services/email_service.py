@@ -351,6 +351,99 @@ class EmailService:
             category=CAT_SYSTEM_NOTIFICATION,
         )
 
+    def send_password_reset(
+        self,
+        to_email: str,
+        user_name: str,
+        reset_url: str,
+        expires_minutes: int = 30,
+    ) -> dict:
+        """Password reset link email sent when a user requests to reset their password."""
+        html_body = f"""
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+          <div style="background:#0f172a;padding:16px 24px;border-radius:8px 8px 0 0">
+            <h1 style="color:#fff;margin:0;font-size:20px">VidShield AI — Password Reset</h1>
+          </div>
+          <div style="background:#f8fafc;padding:24px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px">
+            <h2 style="margin-top:0;color:#1e293b">Reset your password</h2>
+            <p style="color:#475569">Hi {user_name},</p>
+            <p style="color:#475569">
+              We received a request to reset the password for your VidShield AI account.
+              Click the button below to choose a new password.
+            </p>
+            <p style="margin:24px 0">
+              <a href="{reset_url}"
+                 style="display:inline-block;background:#0f172a;color:#fff;padding:12px 28px;
+                        border-radius:6px;text-decoration:none;font-weight:600;font-size:15px">
+                Reset Password
+              </a>
+            </p>
+            <p style="color:#64748b;font-size:13px">
+              This link expires in <strong>{expires_minutes} minutes</strong>.
+              If you did not request a password reset, you can safely ignore this email —
+              your password will not be changed.
+            </p>
+            <p style="color:#64748b;font-size:12px;word-break:break-all;margin-top:16px">
+              If the button above does not work, copy and paste this URL into your browser:<br/>
+              <span style="color:#2563eb">{reset_url}</span>
+            </p>
+            <p style="color:#94a3b8;font-size:12px;margin-top:24px">
+              This is an automated security email from VidShield AI. Please do not reply.
+            </p>
+          </div>
+        </div>
+        """
+        plain_body = (
+            f"Hi {user_name},\n\n"
+            "We received a request to reset your VidShield AI password.\n\n"
+            f"Reset link (expires in {expires_minutes} minutes):\n{reset_url}\n\n"
+            "If you did not request this, ignore this email — your password will not change."
+        )
+        return self.send(
+            to_email=to_email,
+            subject="[VidShield] Reset your password",
+            html_body=html_body,
+            plain_body=plain_body,
+            category=CAT_SYSTEM_NOTIFICATION,
+        )
+
+    def send_password_reset_confirmation(self, to_email: str, user_name: str) -> dict:
+        """Confirmation email sent after a successful password reset."""
+        html_body = f"""
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+          <div style="background:#0f172a;padding:16px 24px;border-radius:8px 8px 0 0">
+            <h1 style="color:#fff;margin:0;font-size:20px">VidShield AI — Security Alert</h1>
+          </div>
+          <div style="background:#f0fdf4;padding:24px;border:1px solid #bbf7d0;border-top:none;border-radius:0 0 8px 8px">
+            <h2 style="margin-top:0;color:#166534">Password Reset Successful</h2>
+            <p style="color:#475569">Hi {user_name},</p>
+            <p style="color:#475569">
+              Your VidShield AI account password has been reset successfully.
+              You can now log in with your new password.
+            </p>
+            <p style="color:#b45309;font-weight:600">
+              If you did not perform this action, contact support immediately and secure
+              your email account.
+            </p>
+            <p style="color:#94a3b8;font-size:12px;margin-top:24px">
+              This is an automated security notification from VidShield AI. Please do not reply.
+            </p>
+          </div>
+        </div>
+        """
+        plain_body = (
+            f"Hi {user_name},\n\n"
+            "Your VidShield AI password has been reset successfully.\n"
+            "If you did not do this, contact support immediately."
+        )
+        return self.send(
+            to_email=to_email,
+            subject="[VidShield] Your password has been reset",
+            html_body=html_body,
+            plain_body=plain_body,
+            category=CAT_SYSTEM_NOTIFICATION,
+        )
+
     def send_system_alert(
         self,
         to_email: str,
