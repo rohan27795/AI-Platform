@@ -12,6 +12,15 @@ from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportTyp
 from app.models.newsletter import NewsletterSignup
 from app.models.billing import BillingPayment, PaymentStatus, SubscriptionPlan, SubscriptionStatus, UserSubscription
 from app.models.support_ticket import SupportTicket, TicketStatus, TicketPriority
+from app.models.notification import (
+    Notification,
+    NotificationPreference,
+    NotificationChannel,
+    NotificationStatus,
+    NotificationPriority,
+    NotificationFrequency,
+    NOTIFICATION_EVENT_TYPES,
+)
 
 __all__ = [
     "Base",
@@ -30,4 +39,8 @@ __all__ = [
     "UserSubscription", "BillingPayment",
     "SubscriptionPlan", "SubscriptionStatus", "PaymentStatus",
     "SupportTicket", "TicketStatus", "TicketPriority",
+    "Notification", "NotificationPreference",
+    "NotificationChannel", "NotificationStatus",
+    "NotificationPriority", "NotificationFrequency",
+    "NOTIFICATION_EVENT_TYPES",
 ]

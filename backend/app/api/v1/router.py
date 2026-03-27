@@ -12,6 +12,7 @@ from app.api.v1 import (
     live,
     moderation,
     newsletter,
+    notifications,
     policies,
     reports,
     support_tickets,
@@ -39,3 +40,4 @@ api_router.include_router(api_keys.router)
 api_router.include_router(agent_audit.router)
 api_router.include_router(reports.router)
 api_router.include_router(support_tickets.router)
+api_router.include_router(notifications.router)
