@@ -1,15 +1,18 @@
 'use client';
 
-import { Shield } from 'lucide-react';
+import { RotateCcw, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { ROUTES } from '@/lib/constants';
+import { useOnboardingStore } from '@/stores/onboardingStore';
 
 export default function SettingsPage() {
   const { user } = useAuth();
+  const startTour = useOnboardingStore((s) => s.startTour);
 
   const initials = user?.name
     ? user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
@@ -79,6 +82,23 @@ export default function SettingsPage() {
                 {process.env.NEXT_PUBLIC_MOCK_API === 'true' ? 'Enabled' : 'Disabled'}
               </Badge>
             </div>
+          </CardContent>
+        </Card>
+        {/* Product tour */}
+        <Card data-tour="settings-replay-tour">
+          <CardHeader>
+            <CardTitle>Product Tour</CardTitle>
+            <CardDescription>Guided walkthrough of all features</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Replay the onboarding tour to revisit key features. Takes about a minute
+              and can be dismissed at any time.
+            </p>
+            <Button variant="outline" size="sm" onClick={startTour} className="gap-2">
+              <RotateCcw className="h-4 w-4" />
+              Replay Tour
+            </Button>
           </CardContent>
         </Card>
       </div>
