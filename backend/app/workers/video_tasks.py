@@ -374,6 +374,17 @@ def run_analysis_pipeline_task(
         tenant_id=tenant_id,
     )
 
+    # ── Notifications ──────────────────────────────────────────────────────────
+    # Fetch video title and owner_id for personalised notification content.
+    _notify_moderation_complete(
+        video_id=video_id,
+        owner_id=str(video.owner_id) if video else None,
+        video_title=video.title if video else video_id,
+        mod_status=mod_status,
+        violations_data=violations_data,
+        tenant_id=tenant_id,
+    )
+
     logger.info(
         "run_analysis_pipeline_task_done",
         video_id=video_id,
@@ -381,6 +392,71 @@ def run_analysis_pipeline_task(
         confidence=report.confidence,
     )
     return report.model_dump()
+
+
+def _notify_moderation_complete(
+    video_id: str,
+    owner_id: str | None,
+    video_title: str,
+    mod_status: ModerationStatus,
+    violations_data: list[dict],
+    tenant_id: str | None,
+) -> None:
+    """Fire email + in-app + (if flagged/rejected) WhatsApp to the video owner."""
+    if not owner_id:
+        return
+
+    from app.services.notification_dispatcher import dispatch_sync
+
+    is_violation = mod_status in (ModerationStatus.FLAGGED, ModerationStatus.REJECTED)
+
+    channels = ["email", "in_app"]
+    if is_violation:
+        channels.append("whatsapp")
+
+    if is_violation:
+        first_violation = violations_data[0] if violations_data else {}
+        event_type = "moderation.flagged"
+        priority = (
+            "critical" if mod_status == ModerationStatus.REJECTED else "high"
+        )
+        title = (
+            f"Content rejected — {video_title}"
+            if mod_status == ModerationStatus.REJECTED
+            else f"Content flagged — {video_title}"
+        )
+        message = (
+            f"Your video \"{video_title}\" was {'rejected' if mod_status == ModerationStatus.REJECTED else 'flagged'} "
+            f"for policy violation: {first_violation.get('category', 'policy violation')}."
+        )
+        extra = {
+            "video_title": video_title,
+            "status": mod_status.value,
+            "violation_type": first_violation.get("category", "unknown"),
+            "severity": "high" if mod_status == ModerationStatus.REJECTED else "medium",
+            "video_id": video_id,
+        }
+    else:
+        event_type = "moderation.complete"
+        priority = "medium"
+        title = f"Moderation complete — {video_title}"
+        message = f"Your video \"{video_title}\" has been reviewed and approved."
+        extra = {
+            "video_title": video_title,
+            "status": mod_status.value,
+            "video_id": video_id,
+        }
+
+    dispatch_sync(
+        user_id=owner_id,
+        channels=channels,
+        event_type=event_type,
+        title=title,
+        message=message,
+        priority=priority,
+        extra=extra,
+        tenant_id=tenant_id,
+    )
 
 
 # ── W-02-E: URL video ingestion ───────────────────────────────────────────────

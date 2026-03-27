@@ -90,6 +90,16 @@ def send_email_notification_task(
                 alert_type=event_type,
                 details=extra.get("details", "Please check your VidShield dashboard."),
             )
+        elif event_type == "user.registered":
+            result = svc.send_welcome(
+                to_email=to_email,
+                user_name=user_name,
+            )
+        elif event_type == "user.password_changed":
+            result = svc.send_password_changed(
+                to_email=to_email,
+                user_name=user_name,
+            )
         else:
             # Generic send for unsupported event types
             result = svc.send(
@@ -175,6 +185,16 @@ def send_whatsapp_notification_task(
                 to_number=to_number,
                 alert_type=event_type,
                 details=extra.get("details", "Check your VidShield dashboard."),
+            )
+        elif event_type == "user.registered":
+            result = svc.send_welcome(
+                to_number=to_number,
+                user_name=user_name,
+            )
+        elif event_type == "user.password_changed":
+            result = svc.send_password_changed(
+                to_number=to_number,
+                user_name=user_name,
             )
         else:
             result = svc.send(
@@ -466,6 +486,51 @@ def send_daily_digest_task(self, user_id: str) -> dict[str, Any]:
 
     except Exception as exc:
         logger.error("daily_digest_task_error", user_id=user_id, error=str(exc))
+        raise self.retry(exc=exc) from exc
+
+
+# ── W-05-F: Daily digest beat task ────────────────────────────────────────────
+
+
+@shared_task(
+    bind=True,
+    name="app.workers.notification_tasks.send_daily_digests_beat_task",
+    max_retries=1,
+    default_retry_delay=300,
+)
+def send_daily_digests_beat_task(self) -> dict[str, Any]:
+    """
+    Celery Beat entry point — runs every 24 hours.
+    Finds all users who have opted in to daily_digest frequency for email
+    and enqueues a send_daily_digest_task for each.
+    """
+    from app.models.notification import NotificationFrequency, NotificationPreference
+    from app.models.user import User
+
+    logger.info("daily_digests_beat_start")
+    dispatched = 0
+
+    try:
+        with sync_session() as db:
+            prefs = (
+                db.query(NotificationPreference)
+                .filter_by(
+                    frequency=NotificationFrequency.DAILY_DIGEST,
+                    enabled=True,
+                )
+                .all()
+            )
+            user_ids = list({str(p.user_id) for p in prefs})
+
+        for uid in user_ids:
+            send_daily_digest_task.delay(user_id=uid)
+            dispatched += 1
+
+        logger.info("daily_digests_beat_done", dispatched=dispatched)
+        return {"dispatched": dispatched}
+
+    except Exception as exc:
+        logger.error("daily_digests_beat_error", error=str(exc))
         raise self.retry(exc=exc) from exc
 
 

@@ -280,6 +280,77 @@ class EmailService:
             category=CAT_DIGEST,
         )
 
+    def send_welcome(self, to_email: str, user_name: str) -> dict:
+        """Welcome email sent on new user registration."""
+        html_body = f"""
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+          <div style="background:#0f172a;padding:16px 24px;border-radius:8px 8px 0 0">
+            <h1 style="color:#fff;margin:0;font-size:20px">Welcome to VidShield AI</h1>
+          </div>
+          <div style="background:#f8fafc;padding:24px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px">
+            <h2 style="margin-top:0;color:#1e293b">Hi {user_name}, you're all set!</h2>
+            <p style="color:#475569">
+              Your VidShield AI account has been created. You can now upload videos for
+              AI-powered content moderation and access real-time insights.
+            </p>
+            <ul style="color:#475569;line-height:1.8">
+              <li>Upload videos for automatic moderation</li>
+              <li>Configure moderation policies</li>
+              <li>Monitor live streams in real time</li>
+              <li>Generate detailed compliance reports</li>
+            </ul>
+            <p style="color:#94a3b8;font-size:12px;margin-top:24px">
+              This is an automated message from VidShield AI. Please do not reply.
+            </p>
+          </div>
+        </div>
+        """
+        plain_body = (
+            f"Hi {user_name},\n\nWelcome to VidShield AI!\n"
+            "Your account has been created. Log in to start moderating content."
+        )
+        return self.send(
+            to_email=to_email,
+            subject="Welcome to VidShield AI",
+            html_body=html_body,
+            plain_body=plain_body,
+            category=CAT_SYSTEM_NOTIFICATION,
+        )
+
+    def send_password_changed(self, to_email: str, user_name: str) -> dict:
+        """Security alert when a user changes their password."""
+        html_body = f"""
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
+          <div style="background:#0f172a;padding:16px 24px;border-radius:8px 8px 0 0">
+            <h1 style="color:#fff;margin:0;font-size:20px">VidShield AI — Security Alert</h1>
+          </div>
+          <div style="background:#fefce8;padding:24px;border:1px solid #fde68a;border-top:none;border-radius:0 0 8px 8px">
+            <h2 style="margin-top:0;color:#92400e">Password Changed</h2>
+            <p style="color:#475569">Hi {user_name},</p>
+            <p style="color:#475569">
+              Your VidShield AI account password was changed successfully.
+            </p>
+            <p style="color:#b45309;font-weight:600">
+              If you did not make this change, contact support immediately and reset your password.
+            </p>
+            <p style="color:#94a3b8;font-size:12px;margin-top:24px">
+              This is an automated security notification from VidShield AI.
+            </p>
+          </div>
+        </div>
+        """
+        plain_body = (
+            f"Hi {user_name},\n\nYour VidShield AI password was changed.\n"
+            "If you did not make this change, contact support immediately."
+        )
+        return self.send(
+            to_email=to_email,
+            subject="[VidShield] Your password has been changed",
+            html_body=html_body,
+            plain_body=plain_body,
+            category=CAT_SYSTEM_NOTIFICATION,
+        )
+
     def send_system_alert(
         self,
         to_email: str,

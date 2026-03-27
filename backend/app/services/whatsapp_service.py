@@ -141,6 +141,25 @@ class WhatsAppService:
         )
         return self.send(to_number, body)
 
+    def send_welcome(self, to_number: str, user_name: str) -> dict:
+        """Welcome message on new user registration."""
+        body = (
+            f"👋 *Welcome to VidShield AI!*\n\n"
+            f"Hi {user_name}, your account is ready.\n\n"
+            "You can now upload videos for AI-powered content moderation. "
+            "Log in to your dashboard to get started."
+        )
+        return self.send(to_number, body)
+
+    def send_password_changed(self, to_number: str, user_name: str) -> dict:
+        """Security alert when password changes."""
+        body = (
+            f"🔐 *VidShield AI — Security Alert*\n\n"
+            f"Hi {user_name}, your account password was changed.\n\n"
+            "If you did not make this change, contact support immediately."
+        )
+        return self.send(to_number, body)
+
     def send_system_alert(
         self,
         to_number: str,
