@@ -21,6 +21,7 @@ from typing import IO, Any
 
 import boto3
 import structlog
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from app.config import settings
@@ -41,11 +42,13 @@ class StorageService:
         secret_key: str | None = None,
     ) -> None:
         self._bucket = bucket
+        self._region = region
         self._client = boto3.client(
             "s3",
             region_name=region,
             aws_access_key_id=access_key or None,
             aws_secret_access_key=secret_key or None,
+            config=Config(signature_version="s3v4"),  # SigV2 is deprecated; SigV4 required for CORS
         )
 
     # ── Presigned URLs ─────────────────────────────────────────────────────────

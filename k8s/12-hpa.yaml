@@ -1,0 +1,131 @@
+# ── Horizontal Pod Autoscalers ────────────────────────────────────────────────
+# Prerequisites: metrics-server must be installed in the cluster.
+#   kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+#
+# Worker queue-depth scaling:
+#   For Redis queue depth → pod count autoscaling, deploy KEDA:
+#   https://keda.sh/docs/latest/scalers/redis-lists/
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Backend API ────────────────────────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vidshield-backend-hpa
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: vidshield-backend-hpa
+    app.kubernetes.io/part-of: vidshield
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vidshield-backend
+  minReplicas: 1  # Set to 3 for production
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300    # Wait 5 min before scaling down
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60              # Remove at most 1 pod per minute
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60             # Add at most 2 pods per minute
+---
+# ── Celery Worker ──────────────────────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vidshield-worker-hpa
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: vidshield-worker-hpa
+    app.kubernetes.io/part-of: vidshield
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vidshield-worker
+  minReplicas: 1  # Set to 2 for production
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 600   # 10 min cool-down — tasks take time to drain
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 4
+          periodSeconds: 60             # Burst-scale quickly for video processing spikes
+---
+# ── Frontend ───────────────────────────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vidshield-frontend-hpa
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: vidshield-frontend-hpa
+    app.kubernetes.io/part-of: vidshield
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vidshield-frontend
+  minReplicas: 1  # Set to 2 for production
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60

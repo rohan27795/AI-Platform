@@ -1,0 +1,74 @@
+# ── Pod Disruption Budgets ────────────────────────────────────────────────────
+# Prevent cluster maintenance (node drain, rolling upgrades) from taking all
+# replicas of a service offline simultaneously.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Backend API — always keep at least 2 replicas during a disruption
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vidshield-backend-pdb
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: vidshield-backend
+---
+# Celery Worker — keep at least 1 running so the queue keeps draining
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vidshield-worker-pdb
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vidshield-worker
+---
+# Frontend — always keep at least 1 replica
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vidshield-frontend-pdb
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vidshield-frontend
+---
+# PostgreSQL — never allow a disruption of the single primary
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: postgres-pdb
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: postgres
+---
+# Redis — same as Postgres; single primary must never be evicted
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: redis-pdb
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: redis

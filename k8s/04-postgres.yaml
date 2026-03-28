@@ -1,0 +1,167 @@
+# ── PostgreSQL 16 ─────────────────────────────────────────────────────────────
+# StatefulSet (single primary).
+# For production HA use the CloudNativePG operator instead:
+#   https://cloudnative-pg.io/
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: vidshield
+data:
+  # PostgreSQL tuning for a 4 GiB memory node
+  postgresql.conf: |
+    max_connections = 100
+    shared_buffers = 1GB
+    effective_cache_size = 3GB
+    work_mem = 16MB
+    maintenance_work_mem = 256MB
+    wal_buffers = 16MB
+    checkpoint_completion_target = 0.9
+    random_page_cost = 1.1
+    effective_io_concurrency = 200
+    log_min_duration_statement = 1000
+    log_connections = off
+    log_disconnections = off
+---
+# Headless service — provides stable DNS for StatefulSet pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-headless
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: vidshield
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# ClusterIP service — used by backend/worker for connections
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: vidshield
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: vidshield
+spec:
+  serviceName: postgres-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+        app.kubernetes.io/name: postgres
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: vidshield
+    spec:
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 70       # postgres group in alpine image
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: vidshield
+            - name: POSTGRES_USER
+              value: vidshield
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vidshield-secrets
+                  key: POSTGRES_PASSWORD
+            # Store data in a subdirectory to avoid lost+found issues
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: postgres-config
+              mountPath: /etc/postgresql/postgresql.conf
+              subPath: postgresql.conf
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U vidshield -d vidshield -h 127.0.0.1
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 5
+            successThreshold: 1
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U vidshield -h 127.0.0.1
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 5
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U vidshield -h 127.0.0.1
+            failureThreshold: 20
+            periodSeconds: 5
+      volumes:
+        - name: postgres-config
+          configMap:
+            name: postgres-config
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+        labels:
+          app.kubernetes.io/part-of: vidshield
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # Docker Desktop: "hostpath"   EKS: "gp3"   GKE: "premium-rwo"   AKS: "managed-premium"
+        # Leave storageClassName blank to use the cluster default
+        resources:
+          requests:
+            storage: 5Gi

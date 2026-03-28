@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Apply all manifests in dependency order with:
+#   kubectl apply -k k8s/
+#
+# Or apply individually:
+#   kubectl apply -f k8s/00-namespace.yaml
+#   ... (follow numerical order)
+
+resources:
+  - 00-namespace.yaml
+  - 01-rbac.yaml
+  - 02-configmap.yaml
+  # 03-secrets.template.yaml — copy to 03-secrets.yaml, fill values, then apply separately:
+  #   kubectl apply -f k8s/03-secrets.yaml
+  - 04-postgres.yaml
+  - 05-redis.yaml
+  - 06-backend-migrate.yaml
+  - 07-backend.yaml
+  - 08-worker.yaml
+  - 09-frontend.yaml
+  - 10-ingress.yaml
+  - 11-network-policies.yaml
+  - 12-hpa.yaml
+  - 13-pdb.yaml
+
+# Image tags — override for each environment/release:
+#   kubectl apply -k k8s/ --images=<ECR_REGISTRY>/vidshield-backend:<TAG>
+images:
+  - name: <ECR_REGISTRY>/vidshield-backend
+    newTag: latest
+  - name: <ECR_REGISTRY>/vidshield-frontend
+    newTag: latest
