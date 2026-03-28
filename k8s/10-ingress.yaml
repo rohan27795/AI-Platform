@@ -1,0 +1,94 @@
+# ── Ingress (nginx ingress controller) ───────────────────────────────────────
+# Install the controller first:
+#   EKS:    kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.2/deploy/static/provider/aws/deploy.yaml
+#   Generic: helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx
+#
+# TLS certificate managed by cert-manager:
+#   helm install cert-manager jetstack/cert-manager --set installCRDs=true
+#   Then create a ClusterIssuer for Let's Encrypt (see annotation below).
+#
+# Route table:
+#   /api/*              → vidshield-backend:8000  (REST + WebSocket upgrade)
+#   / (everything else) → vidshield-frontend:3000
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vidshield-ingress
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: vidshield-ingress
+    app.kubernetes.io/part-of: vidshield
+  annotations:
+    # nginx ingress class
+    kubernetes.io/ingress.class: nginx
+
+    # TLS — cert-manager Let's Encrypt (replace with your issuer)
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+
+    # WebSocket support for /api/v1/live/ws/streams/* endpoints
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+
+    # Proxy body size — allow large video frame batches
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+
+    # Backend protocol
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+
+    # CORS handled by FastAPI — disable nginx CORS to avoid double headers
+    nginx.ingress.kubernetes.io/enable-cors: "false"
+
+    # Rate limiting — complement FastAPI's own rate limiting
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+
+    # Security headers are set by FastAPI middleware (core/middleware.py)
+    # configuration-snippet is disabled by default in nginx ingress v1.9+
+
+    # EKS AWS ALB annotations (uncomment to use AWS ALB instead of nginx)
+    # kubernetes.io/ingress.class: alb
+    # alb.ingress.kubernetes.io/scheme: internet-facing
+    # alb.ingress.kubernetes.io/target-type: ip
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:<REGION>:<ACCOUNT>:certificate/<ID>
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - app.vidshield.ai
+        - api.vidshield.ai
+      secretName: vidshield-tls
+  rules:
+    # ── API subdomain ──────────────────────────────────────────────────────────
+    - host: api.vidshield.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vidshield-backend
+                port:
+                  name: http
+
+    # ── App subdomain ──────────────────────────────────────────────────────────
+    - host: app.vidshield.ai
+      http:
+        paths:
+          # API routes (keep for same-origin API calls from the frontend)
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: vidshield-backend
+                port:
+                  name: http
+          # Everything else → Next.js frontend
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vidshield-frontend
+                port:
+                  name: http

@@ -19,6 +19,7 @@ git-branching-guide.md
 *.pfx
 secrets/
 credentials.json
+k8s/03-secrets.yaml
 service-account*.json
 
 # ────────────────────────────────────────────────────────────

@@ -1,0 +1,33 @@
+# ServiceAccount for the API + Worker pods.
+# On EKS, attach an IAM role via IRSA (uncomment the annotation) to grant
+# S3/Secrets Manager access without static AWS credentials in the Secret.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vidshield-backend
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+  annotations:
+    {}
+    # EKS IRSA — uncomment and replace with your IAM role ARN:
+    # eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/vidshield-backend-role
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vidshield-worker
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield
+  annotations:
+    {}
+    # eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/vidshield-worker-role
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vidshield-frontend
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/part-of: vidshield

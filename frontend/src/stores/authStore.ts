@@ -60,8 +60,22 @@ export const useAuthStore = create<AuthState & AuthActions>()(
       register: async (email, password, name, whatsapp_number?) => {
         set({ isLoading: true, error: null });
         try {
-          await apiClient.post('/auth/register', { email, password, name, whatsapp_number });
-          set({ isLoading: false });
+          const registerResponse = await apiClient.post<{
+            access_token: string;
+            refresh_token: string;
+            user: User;
+          } | {
+            data: {
+              access_token: string;
+              refresh_token: string;
+              user: User;
+            };
+          }>('/auth/register', { email, password, name, whatsapp_number });
+          const payload = 'data' in registerResponse ? registerResponse.data : registerResponse;
+          const { access_token, refresh_token, user } = payload;
+          apiClient.setTokens(access_token, refresh_token);
+          connectSocket(access_token);
+          set({ user, isAuthenticated: true, isLoading: false });
         } catch (err: unknown) {
           const message =
             err && typeof err === 'object' && 'message' in err

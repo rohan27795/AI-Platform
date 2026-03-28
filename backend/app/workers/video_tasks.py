@@ -325,13 +325,17 @@ def run_analysis_pipeline_task(
             # Flush immediately so mod_result.id is populated (autoflush=False)
             db.flush()
 
-        # Mark video as ready and capture tenant_id for analytics
+        # Mark video as ready and capture fields before session closes
         video = db.get(Video, uuid.UUID(video_id))
         tenant_id: str | None = None
+        video_owner_id: str | None = None
+        video_title: str = video_id
         if video:
             video.status = VideoStatus.READY
             video.updated_at = datetime.now(UTC)
             tenant_id = video.tenant_id
+            video_owner_id = str(video.owner_id)
+            video_title = video.title
 
         result_id = str(mod_result.id)
 
@@ -378,8 +382,8 @@ def run_analysis_pipeline_task(
     # Fetch video title and owner_id for personalised notification content.
     _notify_moderation_complete(
         video_id=video_id,
-        owner_id=str(video.owner_id) if video else None,
-        video_title=video.title if video else video_id,
+        owner_id=video_owner_id,
+        video_title=video_title,
         mod_status=mod_status,
         violations_data=violations_data,
         tenant_id=tenant_id,

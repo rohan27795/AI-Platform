@@ -1,0 +1,137 @@
+# ── Frontend — Next.js 14 (standalone output) ─────────────────────────────────
+# Build the image with:
+#   docker build --build-arg NEXT_PUBLIC_API_URL=https://api.vidshield.ai \
+#                --build-arg NEXT_PUBLIC_WS_URL=https://api.vidshield.ai  \
+#                --build-arg NEXT_PUBLIC_APP_ENV=production               \
+#                -t <ECR_REGISTRY>/vidshield-frontend:<TAG> ./frontend
+#
+# NEXT_PUBLIC_* vars are baked in at build time.
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vidshield-frontend
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: vidshield-frontend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: vidshield
+spec:
+  replicas: 1  # Scale up for production; 1 is sufficient for local Docker Desktop
+  selector:
+    matchLabels:
+      app: vidshield-frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: vidshield-frontend
+        app.kubernetes.io/name: vidshield-frontend
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: vidshield
+    spec:
+      serviceAccountName: vidshield-frontend
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001      # nextjs user defined in frontend/Dockerfile
+        fsGroup: 1001
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway   # DoNotSchedule blocks single-node clusters (Docker Desktop)
+          labelSelector:
+            matchLabels:
+              app: vidshield-frontend
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: vidshield-frontend
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: frontend
+          image: anulsasidharan/vidshield-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 5
+          startupProbe:
+            httpGet:
+              path: /
+              port: 3000
+            failureThreshold: 20
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: nextjs-cache
+              mountPath: /app/.next/cache
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: nextjs-cache
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vidshield-frontend
+  namespace: vidshield
+  labels:
+    app.kubernetes.io/name: vidshield-frontend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: vidshield
+spec:
+  selector:
+    app: vidshield-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30300
+      protocol: TCP
+  type: NodePort
