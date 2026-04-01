@@ -1,24 +1,22 @@
-"""
-W-02 AWS WAF v2 WebACL Module
-
-Creates a WAF WebACL with four protection layers:
-
-  1. IP Reputation List  — blocks known botnets, tor exit nodes, and scanner IPs
-                           (AWS-managed, updated continuously)
-  2. Rate-Based Rule     — blocks any single IP that exceeds ip_rate_limit
-                           requests in a 5-minute window
-  3. Core Rule Set (CRS) — guards against SQLi, XSS, path traversal, etc.
-                           (AWS managed, OWASP Top 10 coverage)
-  4. Known Bad Inputs    — blocks Log4Shell, SSRF, Spring4Shell exploit patterns
-
-Scope:
-  CLOUDFRONT — attach to a CloudFront distribution (must be deployed in us-east-1)
-  REGIONAL   — attach to an ALB/API Gateway in any region via
-               aws_wafv2_web_acl_association
-
-CloudWatch metrics are enabled for every rule so you can build dashboards
-and alarms in the monitoring module.
-"""
+# W-02 AWS WAF v2 WebACL Module
+#
+# Creates a WAF WebACL with four protection layers:
+#
+#   1. IP Reputation List  — blocks known botnets, tor exit nodes, and scanner IPs
+#                            (AWS-managed, updated continuously)
+#   2. Rate-Based Rule     — blocks any single IP that exceeds ip_rate_limit
+#                            requests in a 5-minute window
+#   3. Core Rule Set (CRS) — guards against SQLi, XSS, path traversal, etc.
+#                            (AWS managed, OWASP Top 10 coverage)
+#   4. Known Bad Inputs    — blocks Log4Shell, SSRF, Spring4Shell exploit patterns
+#
+# Scope:
+#   CLOUDFRONT — attach to a CloudFront distribution (must be deployed in us-east-1)
+#   REGIONAL   — attach to an ALB/API Gateway in any region via
+#                aws_wafv2_web_acl_association
+#
+# CloudWatch metrics are enabled for every rule so you can build dashboards
+# and alarms in the monitoring module.
 
 locals {
   name_prefix = "${var.project}-${var.environment}-${lower(var.scope)}"
