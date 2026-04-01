@@ -1,7 +1,0 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: vidshield
-  labels:
-    app.kubernetes.io/name: vidshield
-    app.kubernetes.io/managed-by: kubectl
