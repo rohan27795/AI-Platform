@@ -15,6 +15,7 @@ generator runs last.
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 import structlog
@@ -26,8 +27,10 @@ from app.ai.agents.orchestrator import OrchestratorAgent
 from app.ai.agents.report_generator import ReportGeneratorAgent
 from app.ai.agents.safety_checker import SafetyCheckerAgent
 from app.ai.agents.scene_classifier import SceneClassifierAgent
+from app.ai.pipeline_agent_audit import record_pipeline_audit_sync, run_audited_pipeline_step
 from app.ai.schemas import ModerationReport
 from app.ai.state import VideoAnalysisState
+from app.models.agent_audit import AgentAuditStatus
 
 logger = structlog.get_logger(__name__)
 
@@ -44,28 +47,99 @@ _report_generator = ReportGeneratorAgent()
 # ── Node wrappers (LangGraph expects plain async functions) ───────────────────
 
 
+def _summarize_orchestrator(updates: dict[str, Any]) -> str:
+    frames = updates.get("frames") or []
+    tr = updates.get("transcript") or ""
+    return f"frames={len(frames)}, transcript_chars={len(tr)}"
+
+
+def _summarize_content(updates: dict[str, Any]) -> str | None:
+    ca = updates.get("content_analysis") or {}
+    s = ca.get("summary")
+    return str(s)[:200] if s else None
+
+
+def _summarize_scene(updates: dict[str, Any]) -> str | None:
+    sc = updates.get("scene_classifications") or []
+    return f"frames_classified={len(sc)}"
+
+
+def _summarize_metadata(updates: dict[str, Any]) -> str | None:
+    m = updates.get("metadata") or {}
+    keys = list(m.keys())[:8]
+    return f"keys={keys}" if keys else None
+
+
+def _summarize_safety(updates: dict[str, Any]) -> str | None:
+    s = updates.get("safety_result") or {}
+    d = s.get("decision")
+    return str(d) if d is not None else None
+
+
+def _summarize_report(updates: dict[str, Any]) -> str | None:
+    mr = updates.get("moderation_report") or {}
+    d = mr.get("decision")
+    return f"decision={d}" if d is not None else None
+
+
 async def orchestrator_node(state: VideoAnalysisState) -> dict[str, Any]:
-    return await _orchestrator.run(dict(state))
+    return await run_audited_pipeline_step(
+        state,
+        agent_id="orchestrator",
+        action_type="ORCHESTRATION",
+        runner=lambda: _orchestrator.run(dict(state)),
+        summarize=_summarize_orchestrator,
+    )
 
 
 async def content_analyzer_node(state: VideoAnalysisState) -> dict[str, Any]:
-    return await _content_analyzer.run(dict(state))
+    return await run_audited_pipeline_step(
+        state,
+        agent_id="content_analyzer",
+        action_type="CONTENT_ANALYSIS",
+        runner=lambda: _content_analyzer.run(dict(state)),
+        summarize=_summarize_content,
+    )
 
 
 async def scene_classifier_node(state: VideoAnalysisState) -> dict[str, Any]:
-    return await _scene_classifier.run(dict(state))
+    return await run_audited_pipeline_step(
+        state,
+        agent_id="scene_classifier",
+        action_type="SCENE_CLASSIFICATION",
+        runner=lambda: _scene_classifier.run(dict(state)),
+        summarize=_summarize_scene,
+    )
 
 
 async def metadata_extractor_node(state: VideoAnalysisState) -> dict[str, Any]:
-    return await _metadata_extractor.run(dict(state))
+    return await run_audited_pipeline_step(
+        state,
+        agent_id="metadata_extractor",
+        action_type="METADATA_EXTRACTION",
+        runner=lambda: _metadata_extractor.run(dict(state)),
+        summarize=_summarize_metadata,
+    )
 
 
 async def safety_checker_node(state: VideoAnalysisState) -> dict[str, Any]:
-    return await _safety_checker.run(dict(state))
+    return await run_audited_pipeline_step(
+        state,
+        agent_id="safety_checker",
+        action_type="SAFETY_EVALUATION",
+        runner=lambda: _safety_checker.run(dict(state)),
+        summarize=_summarize_safety,
+    )
 
 
 async def report_generator_node(state: VideoAnalysisState) -> dict[str, Any]:
-    return await _report_generator.run(dict(state))
+    return await run_audited_pipeline_step(
+        state,
+        agent_id="report_generator",
+        action_type="REPORT_GENERATION",
+        runner=lambda: _report_generator.run(dict(state)),
+        summarize=_summarize_report,
+    )
 
 
 # ── Build the graph ───────────────────────────────────────────────────────────
@@ -129,8 +203,10 @@ async def run_video_analysis(
     Returns:
         ModerationReport — the final structured moderation decision.
     """
+    trace_id = str(uuid.uuid4())
     initial_state: VideoAnalysisState = {
         "video_id": video_id,
+        "trace_id": trace_id,
         "video_url": video_url,
         "policy_rules": policy_rules or [],
         "errors": [],
@@ -150,6 +226,15 @@ async def run_video_analysis(
         final_state: VideoAnalysisState = await _compiled_graph.ainvoke(initial_state)
     except Exception as exc:
         logger.error("pipeline_error", video_id=video_id, error=str(exc))
+        record_pipeline_audit_sync(
+            {"video_id": video_id, "trace_id": trace_id},
+            agent_id="video_analysis_pipeline",
+            action_type="PIPELINE_FATAL",
+            description=f"Pipeline failed: {type(exc).__name__}",
+            output_summary=str(exc)[:512],
+            status=AgentAuditStatus.FAILED,
+            execution_time_ms=None,
+        )
         raise
 
     report_dict = final_state.get("moderation_report") or {}

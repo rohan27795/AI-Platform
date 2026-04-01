@@ -2,11 +2,12 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import socketio
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import ORJSONResponse
 
+from app.api.v1 import agent_audit
 from app.api.v1.router import api_router
 from app.config import settings
 from app.core.exceptions import (
@@ -16,7 +17,7 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import setup_logging
-from app.core.middleware import DataWrapperMiddleware, RequestContextMiddleware
+from app.core.middleware import DataWrapperMiddleware, RateLimitMiddleware, RequestContextMiddleware
 
 
 @asynccontextmanager
@@ -50,8 +51,11 @@ def create_app() -> FastAPI:
     )
 
     # ── Middleware ────────────────────────────────────────────────────────────
+    # NOTE: Starlette middleware stack runs in reverse registration order.
+    # Outer → Inner: CORS → RateLimit → RequestContext → DataWrapper
     app.add_middleware(DataWrapperMiddleware)
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -67,6 +71,11 @@ def create_app() -> FastAPI:
 
     # ── Routers ───────────────────────────────────────────────────────────────
     app.include_router(api_router)
+
+    # Non-versioned admin alias (same handlers as /api/v1/admin/agent-audit)
+    _admin_api_alias = APIRouter(prefix="/api")
+    _admin_api_alias.include_router(agent_audit.router_alias)
+    app.include_router(_admin_api_alias)
 
     # ── Health check ──────────────────────────────────────────────────────────
     @app.get("/health", tags=["ops"], include_in_schema=False)

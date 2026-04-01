@@ -64,3 +64,13 @@ output "cloudwatch_dashboard" {
   description = "CloudWatch dashboard name."
   value       = module.monitoring.dashboard_name
 }
+
+output "waf_cloudfront_arn" {
+  description = "ARN of the WAF WebACL attached to CloudFront."
+  value       = module.waf_cloudfront.web_acl_arn
+}
+
+output "waf_alb_arn" {
+  description = "ARN of the WAF WebACL attached to the ALB."
+  value       = module.waf_alb.web_acl_arn
+}

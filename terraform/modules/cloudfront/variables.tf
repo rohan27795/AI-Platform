@@ -39,6 +39,12 @@ variable "domain_aliases" {
   default     = []
 }
 
+variable "web_acl_id" {
+  description = "ARN of the WAF WebACL (CLOUDFRONT scope) to attach. Leave empty to disable WAF."
+  type        = string
+  default     = ""
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

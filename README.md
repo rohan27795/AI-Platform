@@ -350,8 +350,8 @@ docker compose exec backend python scripts/seed_admin.py
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@vidshield.ai | Admin123! |
-| Operator | operator@vidshield.ai | Operator123! |
+| Admin | admin@vidshield.ai | password123 |
+| Operator | operator@vidshield.ai | password123 |
 
 ---
 

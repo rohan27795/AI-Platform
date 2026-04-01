@@ -2,34 +2,21 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Shield, Github, Twitter, Linkedin, Send } from 'lucide-react';
+import { Shield, Github, Twitter, Linkedin, Send, Loader2 } from 'lucide-react';
+import { API_BASE_URL, API_V1 } from '@/lib/constants';
 
 const footerLinks = {
-  Product: [
-    { label: 'Features', href: '#features' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'AI Agents', href: '#ai-agents' },
-    { label: 'Integrations', href: '#integrations' },
-    { label: 'Security', href: '#security' },
-    { label: 'Pricing', href: '#pricing' },
-  ],
-  'Use Cases': [
-    { label: 'Video Platforms', href: '#use-cases' },
-    { label: 'EdTech', href: '#use-cases' },
-    { label: 'Social Media', href: '#use-cases' },
-    { label: 'Surveillance', href: '#use-cases' },
-  ],
   Developers: [
-    { label: 'API Reference', href: '#integrations' },
-    { label: 'Webhooks Guide', href: '#integrations' },
-    { label: 'SDK Documentation', href: '#integrations' },
-    { label: 'Integration Guide', href: '#integrations' },
-    { label: 'Developer Portal', href: '/register' },
+    { label: 'API Reference', href: '/docs/api-reference' },
+    { label: 'Webhooks Guide', href: '/docs/webhooks' },
+    { label: 'SDK Documentation', href: '/docs/sdk' },
+    { label: 'Integration Guide', href: '/docs/integrations' },
+    { label: 'Developer Portal', href: '/docs/developer-portal' },
   ],
   Company: [
-    { label: 'About', href: '#' },
-    { label: 'Contact Us', href: '#' },
-    { label: 'Support', href: '#' },
+    { label: 'About', href: '/about' },
+    { label: 'Contact Us', href: '/contact' },
+    { label: 'Support', href: '/support' },
     { label: 'FAQ', href: '#faq' },
   ],
 };
@@ -48,12 +35,42 @@ const teamMembers = [
 export function LandingFooter() {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
+    const trimmed = email.trim();
+    if (!trimmed) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}${API_V1}/newsletter`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      const json: unknown = await res.json().catch(() => ({}));
+      const payload =
+        json && typeof json === 'object' && 'data' in json
+          ? (json as { data: { message?: string } }).data
+          : (json as { message?: string });
+      if (!res.ok) {
+        const errObj =
+          json && typeof json === 'object' && 'error' in json
+            ? (json as { error?: { message?: string } }).error
+            : undefined;
+        throw new Error(errObj?.message ?? 'Could not subscribe. Try again later.');
+      }
       setSubscribed(true);
       setEmail('');
+      if (payload?.message) {
+        /* message shown via success state; optional: could set a thank-you line */
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -80,30 +97,44 @@ export function LandingFooter() {
             ) : (
               <form
                 onSubmit={handleSubscribe}
-                className="flex gap-2 w-full md:w-auto"
+                className="flex flex-col gap-2 w-full md:w-auto md:items-end"
               >
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  required
-                  className="flex-1 md:w-64 bg-slate-800 border border-slate-700/60 text-white placeholder-slate-500 text-sm px-4 py-2.5 rounded-xl outline-none focus:border-blue-500/60 transition-colors"
-                />
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors"
-                >
-                  <Send size={14} />
-                  Subscribe
-                </button>
+                <div className="flex gap-2 w-full md:w-auto">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    required
+                    disabled={submitting}
+                    aria-invalid={error ? true : undefined}
+                    className="flex-1 md:w-64 bg-slate-800 border border-slate-700/60 text-white placeholder-slate-500 text-sm px-4 py-2.5 rounded-xl outline-none focus:border-blue-500/60 transition-colors disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors min-w-[120px]"
+                  >
+                    {submitting ? (
+                      <Loader2 size={16} className="animate-spin" aria-hidden />
+                    ) : (
+                      <Send size={14} aria-hidden />
+                    )}
+                    {submitting ? 'Sending…' : 'Subscribe'}
+                  </button>
+                </div>
+                {error ? (
+                  <p className="text-red-400 text-xs md:text-right w-full md:max-w-md" role="alert">
+                    {error}
+                  </p>
+                ) : null}
               </form>
             )}
           </div>
         </div>
 
         {/* Main footer grid */}
-        <div className="py-14 grid grid-cols-2 md:grid-cols-6 gap-10">
+        <div className="py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
           {/* Brand column */}
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2.5 mb-4">
@@ -145,12 +176,12 @@ export function LandingFooter() {
               <ul className="space-y-3">
                 {links.map((link) => (
                   <li key={link.label}>
-                    <a
+                    <Link
                       href={link.href}
                       className="text-slate-500 hover:text-slate-300 text-sm transition-colors"
                     >
                       {link.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -184,18 +215,18 @@ export function LandingFooter() {
           {/* Legal links */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {[
-              { label: 'Privacy Policy', href: '#' },
-              { label: 'Terms & Conditions', href: '#' },
-              { label: 'Cookie Policy', href: '#' },
-              { label: 'GDPR Compliance', href: '#security' },
+              { label: 'Privacy Policy', href: '/legal/privacy-policy' },
+              { label: 'Terms & Conditions', href: '/legal/terms-conditions' },
+              { label: 'Cookie Policy', href: '/legal/cookie-policy' },
+              { label: 'GDPR Compliance', href: '/legal/gdpr-compliance' },
             ].map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 className="text-slate-600 hover:text-slate-400 text-xs transition-colors"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </div>
 

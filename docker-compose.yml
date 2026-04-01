@@ -36,6 +36,9 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    # Mount source so API + migrations match your working tree without rebuilding the image.
+    volumes:
+      - ./backend:/app
     env_file:
       - ./backend/.env
     environment:
@@ -65,6 +68,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
+    # Same code as backend — required so Celery runs the current AI pipeline (e.g. agent audit).
+    volumes:
+      - ./backend:/app
     env_file:
       - ./backend/.env
     environment:
@@ -80,7 +86,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2 --queues video,moderation,analytics,cleanup
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2 --queues video,moderation,analytics,cleanup,reports,notifications,streams
 
   # ── Frontend ───────────────────────────────────────────────────────────────
   frontend:

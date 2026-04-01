@@ -1,6 +1,8 @@
 import enum
 import uuid
-from sqlalchemy import Boolean, Enum, ForeignKey, String, Text
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -39,6 +41,12 @@ class LiveStream(Base, UUIDMixin, TimestampMixin):
     tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
     stopped_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
+    # Live moderation control
+    moderation_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    moderation_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    moderation_stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    frames_processed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
 
 class Alert(Base, UUIDMixin, TimestampMixin):
     """Real-time moderation alert for a live stream."""
@@ -56,5 +64,6 @@ class Alert(Base, UUIDMixin, TimestampMixin):
     category: Mapped[str | None] = mapped_column(String(128), nullable=True)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     frame_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)

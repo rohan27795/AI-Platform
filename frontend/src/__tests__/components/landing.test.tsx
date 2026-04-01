@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 // Mock next/navigation (not needed for landing page but included for safety)
@@ -383,13 +383,31 @@ describe('LandingFooter', () => {
     expect(screen.getByText('Subscribe')).toBeInTheDocument();
   });
 
-  it('shows success message after subscribing', () => {
+  it('shows success message after subscribing', async () => {
+    const prevFetch = globalThis.fetch;
+    const mockFetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { ok: true, message: "Thanks — you're on the list." } }),
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
     render(<LandingFooter />);
     const emailInput = screen.getByPlaceholderText('your@email.com');
     const subscribeBtn = screen.getByText('Subscribe');
     fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
     fireEvent.click(subscribeBtn);
-    expect(screen.getByText(/You're subscribed/)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText(/You're subscribed/)).toBeInTheDocument();
+    });
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/v1\/newsletter$/),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ email: 'test@example.com' }),
+      })
+    );
+    globalThis.fetch = prevFetch;
   });
 });
 

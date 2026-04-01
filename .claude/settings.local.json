@@ -22,7 +22,8 @@
       "Bash(python -m pytest tests/test_ai --tb=no -q)",
       "Bash(python -m pytest tests/test_workers --tb=no -q)",
       "Bash(docker push:*)",
-      "Bash(aws ecs:*)"
+      "Bash(aws ecs:*)",
+      "Bash(docker compose:*)"
     ]
   }
 }

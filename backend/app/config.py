@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    PASSWORD_RESET_RATE_LIMIT: int = 3   # max requests per 15-minute window
+    FRONTEND_URL: str = "http://localhost:3000"
 
     # ── AWS ──────────────────────────────────────────────────
     AWS_REGION: str = "us-east-1"
@@ -46,6 +49,16 @@ class Settings(BaseSettings):
     # ── Pinecone ─────────────────────────────────────────────
     PINECONE_API_KEY: str = ""
     PINECONE_INDEX: str = "vidshield-embeddings"
+
+    # ── SendGrid (Email notifications) ───────────────────────
+    SENDGRID_API_KEY: str = ""
+    SENDGRID_FROM_EMAIL: str = "noreply@vidshield.ai"
+    SENDGRID_FROM_NAME: str = "VidShield AI"
+
+    # ── Twilio (WhatsApp notifications) ──────────────────────
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_WHATSAPP_NUMBER: str = "whatsapp:+14155238886"
 
     # ── Sentry ───────────────────────────────────────────────
     SENTRY_DSN: str = ""

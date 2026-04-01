@@ -154,6 +154,7 @@ async def update_webhook(
 @router.delete(
     "/{endpoint_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
     summary="Delete a webhook endpoint",
 )
 async def delete_webhook(

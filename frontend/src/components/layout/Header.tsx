@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, LogOut, Monitor, Moon, Sun, User } from 'lucide-react';
+import { LogOut, Monitor, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -13,11 +13,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
-import { useShallow } from 'zustand/react/shallow';
-import { useModerationStore, selectUndismissedAlerts } from '@/stores/moderationStore';
 import { MobileNav } from '@/components/layout/MobileNav';
+import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { ROUTES } from '@/lib/constants';
 
 interface HeaderProps {
@@ -28,7 +26,6 @@ export function Header({ className }: HeaderProps) {
   const { user, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const router = useRouter();
-  const undismissedAlerts = useModerationStore(useShallow(selectUndismissedAlerts));
 
   const initials = user?.name
     ? user.name
@@ -80,18 +77,8 @@ export function Header({ className }: HeaderProps) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Alert bell */}
-        <Button variant="ghost" size="icon" className="relative" aria-label="Alerts">
-          <Bell className="h-4 w-4" />
-          {undismissedAlerts.length > 0 && (
-            <Badge
-              variant="destructive"
-              className="absolute -right-1 -top-1 h-4 w-4 rounded-full p-0 text-[10px] flex items-center justify-center"
-            >
-              {undismissedAlerts.length > 9 ? '9+' : undismissedAlerts.length}
-            </Badge>
-          )}
-        </Button>
+        {/* In-app notification center */}
+        <NotificationCenter />
 
         {/* User menu */}
         <DropdownMenu>

@@ -2,13 +2,23 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useState } from 'react';
 import { format, subDays } from 'date-fns';
-import { Film, ShieldAlert, CheckCircle, Activity, ArrowRight, Users } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle,
+  Film,
+  ShieldAlert,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { StatCard } from '@/components/analytics/StatCard';
 import { ModerationBadge } from '@/components/moderation/ModerationBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAnalyticsSummary, useViolationsData } from '@/hooks/useAnalytics';
 import { useModerationQueue } from '@/hooks/useModeration';
 import { useVideoList } from '@/hooks/useVideo';
@@ -33,43 +43,77 @@ const HeatmapOverlay = dynamic(
   { ssr: false }
 );
 
-const today = format(new Date(), 'yyyy-MM-dd');
-// Admin: all historical data; user: last 90 days
-const ADMIN_FROM = '2000-01-01';
-const USER_FROM = format(subDays(new Date(), 90), 'yyyy-MM-dd');
+type DateRange = '7d' | '30d' | '90d' | 'all';
 
-export default function DashboardPage() {
+interface RangeOption { label: string; days: number }
+
+const USER_RANGES: Partial<Record<DateRange, RangeOption>> = {
+  '7d': { label: 'Last 7 days', days: 7 },
+  '30d': { label: 'Last 30 days', days: 30 },
+  '90d': { label: 'Last 90 days', days: 90 },
+};
+
+const ADMIN_RANGES: Partial<Record<DateRange, RangeOption>> = {
+  ...USER_RANGES,
+  all: { label: 'All time', days: 0 },
+};
+
+const ADMIN_ALL_TIME_FROM = '2000-01-01';
+
+export default function OverviewPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
-  const analyticsFrom = isAdmin ? ADMIN_FROM : USER_FROM;
+  const [range, setRange] = useState<DateRange>(isAdmin ? 'all' : '30d');
 
-  const { data: summary, isLoading: summaryLoading } = useAnalyticsSummary({ from: analyticsFrom, to: today });
-  const { data: violations, isLoading: violationsLoading } = useViolationsData({ from: analyticsFrom, to: today });
-  // Admin sees all queue items; non-admin sees only their own (enforced on backend)
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const rangeDays: Record<DateRange, number> = { '7d': 7, '30d': 30, '90d': 90, all: 0 };
+  const from =
+    range === 'all'
+      ? ADMIN_ALL_TIME_FROM
+      : format(subDays(new Date(), rangeDays[range]), 'yyyy-MM-dd');
+
+  const { data: summary, isLoading: summaryLoading } = useAnalyticsSummary({ from, to: today });
+  const { data: violations, isLoading: violationsLoading } = useViolationsData({ from, to: today });
   const { data: queue, isLoading: queueLoading } = useModerationQueue({ page_size: 5 });
   const { data: videos, isLoading: videosLoading } = useVideoList({ page_size: 1 });
 
-  const greeting = user?.name ? `Welcome back, ${user.name.split(' ')[0]}` : 'Dashboard';
-  const overviewLabel = isAdmin
-    ? 'System-wide overview — all time'
-    : 'Your content overview — last 90 days';
+  const greeting = user?.name ? `Welcome back, ${user.name.split(' ')[0]}` : 'Overview';
+  const rangeOptions: Partial<Record<DateRange, RangeOption>> = isAdmin ? ADMIN_RANGES : USER_RANGES;
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{greeting}</h1>
-        <p className="text-muted-foreground">{overviewLabel}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{greeting}</h1>
+          <p className="text-muted-foreground">
+            {isAdmin ? 'System-wide content moderation overview' : 'Your content moderation overview'}
+          </p>
+        </div>
+        <Select value={range} onValueChange={(v) => setRange(v as DateRange)}>
+          <SelectTrigger className="w-40 shrink-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(Object.keys(rangeOptions) as DateRange[]).map((r) => (
+              <SelectItem key={r} value={r}>
+                {rangeOptions[r]?.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Stat cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
         <StatCard
           title={isAdmin ? 'Total Videos Processed' : 'Your Videos'}
-          value={isAdmin
-            ? (summaryLoading ? '—' : (summary?.total_videos_processed ?? 0))
-            : (videosLoading ? '—' : (videos?.total ?? 0))}
+          value={
+            isAdmin
+              ? summaryLoading ? '—' : (summary?.total_videos_processed ?? 0)
+              : videosLoading ? '—' : (videos?.total ?? 0)
+          }
           icon={isAdmin ? Users : Film}
           isLoading={isAdmin ? summaryLoading : videosLoading}
           description={isAdmin ? 'Across all users' : 'Videos you have uploaded'}
@@ -99,6 +143,17 @@ export default function DashboardPage() {
           isLoading={summaryLoading}
           description={summary ? `${summary.videos_escalated} escalated` : undefined}
         />
+        <StatCard
+          title="Rejected"
+          value={summaryLoading ? '—' : (summary?.videos_rejected ?? 0)}
+          icon={XCircle}
+          isLoading={summaryLoading}
+          description={
+            summary?.avg_confidence
+              ? `${(summary.avg_confidence * 100).toFixed(0)}% avg confidence`
+              : undefined
+          }
+        />
       </div>
 
       {/* Charts row */}
@@ -106,7 +161,7 @@ export default function DashboardPage() {
         <InsightChart
           data={violations?.time_series}
           isLoading={violationsLoading}
-          title={isAdmin ? 'Violations over time (all time)' : 'Violations over time (90d)'}
+          title="Violations over time"
         />
         <HeatmapOverlay
           data={violations?.breakdown}

@@ -69,6 +69,17 @@ class ValidationError(AppException):
         )
 
 
+class RateLimitError(AppException):
+    def __init__(self, retry_after: int = 60) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMIT_EXCEEDED",
+            message="Too many requests. Please slow down and try again later.",
+            details={"retry_after_seconds": retry_after},
+        )
+        self.retry_after = retry_after
+
+
 # ── Exception handlers ────────────────────────────────────────────────────────
 
 

@@ -43,6 +43,7 @@
     "react-dom": "^18.3.1",
     "react-dropzone": "^14.3.5",
     "react-hook-form": "^7.54.1",
+    "react-joyride": "^2.9.3",
     "react-player": "^2.16.0",
     "recharts": "^2.13.3",
     "socket.io-client": "^4.8.1",

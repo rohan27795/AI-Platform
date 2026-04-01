@@ -7,6 +7,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/lib/constants';
+import { OnboardingTour } from '@/components/onboarding/OnboardingTour';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -52,6 +53,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </main>
         <Footer />
       </div>
+      <OnboardingTour />
     </div>
   );
 }

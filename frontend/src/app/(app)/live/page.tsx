@@ -21,10 +21,8 @@ import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
 
 interface StreamListResponse {
-  data: {
-    items: StreamSummary[];
-    total: number;
-  };
+  items: StreamSummary[];
+  total: number;
 }
 
 const newStreamSchema = z.object({
@@ -39,10 +37,9 @@ export default function LiveStreamsPage() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<StreamListResponse>({
     queryKey: ['live', 'streams'],
     queryFn: () => apiClient.get<StreamListResponse>('/live/streams'),
-    select: (res) => res.data,
     refetchInterval: 10_000,
   });
 

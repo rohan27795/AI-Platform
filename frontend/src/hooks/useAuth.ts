@@ -21,7 +21,7 @@ export function useAuth() {
     whatsapp_number?: string,
   ) => {
     await register(email, password, name, whatsapp_number);
-    router.push(ROUTES.login);
+    router.push(ROUTES.dashboard);
   };
 
   const handleLogout = () => {
