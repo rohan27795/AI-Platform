@@ -1,7 +1,7 @@
 /**
  * F-02 — Dashboard Layout: Sidebar & Header component tests
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -16,13 +16,20 @@ jest.mock('@/hooks/useAuth', () => ({
 }));
 
 const renderWithQueryClient = (component: React.ReactElement) => {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       {component}
     </QueryClientProvider>
   );
 };
+
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.clearAllMocks();
+});
 
 describe('Sidebar (F-02)', () => {
   it('renders Overview navigation link', () => {
@@ -62,9 +69,11 @@ describe('Header (F-02)', () => {
     expect(screen.getByText('AU')).toBeInTheDocument();
   });
 
-  it('renders the Alerts bell button', () => {
+  it('renders the Notifications bell button', async () => {
     renderWithQueryClient(<Header />);
-    expect(screen.getByLabelText('Alerts')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Notifications/)).toBeInTheDocument();
+    });
   });
 
   it('renders User menu button', () => {
