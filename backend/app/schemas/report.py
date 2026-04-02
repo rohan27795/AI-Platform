@@ -14,7 +14,6 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.models.report import ReportOrientation, ReportStatus, ReportType
 
-
 # ── Shared filter schema ───────────────────────────────────────────────────────
 
 

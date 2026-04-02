@@ -25,21 +25,18 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AdminUser, CurrentUser, OperatorUser
+from app.api.deps import CurrentUser, OperatorUser
 from app.core.exceptions import NotFoundError
 from app.dependencies import get_db
 from app.models.notification import (
     NOTIFICATION_EVENT_TYPES,
     Notification,
     NotificationChannel,
-    NotificationFrequency,
     NotificationPreference,
-    NotificationPriority,
     NotificationStatus,
 )
 from app.models.user import User
 from app.schemas.notification import (
-    NotificationDispatchPayload,
     NotificationListResponse,
     NotificationPreferenceItem,
     NotificationPreferencesRequest,
@@ -153,7 +150,9 @@ async def mark_all_read(
         notif.status = NotificationStatus.READ
         notif.read_at = now
 
-    logger.info("all_notifications_marked_read", user_id=str(current_user.id), count=len(notifications))
+    logger.info(
+        "all_notifications_marked_read", user_id=str(current_user.id), count=len(notifications)
+    )
     return {"marked_read": len(notifications)}
 
 
@@ -323,9 +322,8 @@ async def send_notification(
     if pref and pref.quiet_hours_start is not None and pref.quiet_hours_end is not None:
         current_hour = datetime.now(UTC).hour
         qs, qe = pref.quiet_hours_start, pref.quiet_hours_end
-        in_quiet = (
-            (qs <= qe and qs <= current_hour < qe)
-            or (qs > qe and (current_hour >= qs or current_hour < qe))
+        in_quiet = (qs <= qe and qs <= current_hour < qe) or (
+            qs > qe and (current_hour >= qs or current_hour < qe)
         )
         if in_quiet:
             logger.info(

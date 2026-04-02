@@ -1,9 +1,10 @@
 /**
  * F-02 — Dashboard Layout: Sidebar & Header component tests
  */
-import { render, screen } from '@testing-library/react';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
 
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: jest.fn(() => ({
@@ -14,10 +15,26 @@ jest.mock('@/hooks/useAuth', () => ({
   })),
 }));
 
+const renderWithQueryClient = (component: React.ReactElement) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      {component}
+    </QueryClientProvider>
+  );
+};
+
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.clearAllMocks();
+});
+
 describe('Sidebar (F-02)', () => {
-  it('renders Dashboard navigation link', () => {
+  it('renders Overview navigation link', () => {
     render(<Sidebar />);
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getByText('Overview')).toBeInTheDocument();
   });
 
   it('renders Videos navigation link', () => {
@@ -43,22 +60,24 @@ describe('Sidebar (F-02)', () => {
 
 describe('Header (F-02)', () => {
   it('renders a header HTML element', () => {
-    const { container } = render(<Header />);
+    const { container } = renderWithQueryClient(<Header />);
     expect(container.querySelector('header')).toBeInTheDocument();
   });
 
   it('renders user avatar with initials AU for "Admin User"', () => {
-    render(<Header />);
+    renderWithQueryClient(<Header />);
     expect(screen.getByText('AU')).toBeInTheDocument();
   });
 
-  it('renders the Alerts bell button', () => {
-    render(<Header />);
-    expect(screen.getByLabelText('Alerts')).toBeInTheDocument();
+  it('renders the Notifications bell button', async () => {
+    renderWithQueryClient(<Header />);
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Notifications/)).toBeInTheDocument();
+    });
   });
 
   it('renders User menu button', () => {
-    render(<Header />);
+    renderWithQueryClient(<Header />);
     expect(screen.getByLabelText('User menu')).toBeInTheDocument();
   });
 });

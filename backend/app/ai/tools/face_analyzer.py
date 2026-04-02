@@ -39,7 +39,7 @@ from app.config import settings
 logger = structlog.get_logger(__name__)
 
 _MODEL = "gpt-4o"
-_MAX_FRAMES = 6   # cap frames to control token cost
+_MAX_FRAMES = 6  # cap frames to control token cost
 
 _SYSTEM_PROMPT = """\
 You are a content safety specialist focused on face analysis for video moderation.
@@ -121,20 +121,24 @@ async def analyze_faces(
 
     content: list[dict] = []
     for frame_b64 in frames_to_analyze:
-        content.append({
-            "type": "image_url",
-            "image_url": {
-                "url": f"data:image/jpeg;base64,{frame_b64}",
-                "detail": "low",
-            },
-        })
-    content.append({
-        "type": "text",
-        "text": (
-            f"Analyze faces in these {len(frames_to_analyze)} frame(s). "
-            "Return the JSON object as specified."
-        ),
-    })
+        content.append(
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:image/jpeg;base64,{frame_b64}",
+                    "detail": "low",
+                },
+            }
+        )
+    content.append(
+        {
+            "type": "text",
+            "text": (
+                f"Analyze faces in these {len(frames_to_analyze)} frame(s). "
+                "Return the JSON object as specified."
+            ),
+        }
+    )
 
     logger.info("face_analyzer_start", frame_count=len(frames_to_analyze))
 

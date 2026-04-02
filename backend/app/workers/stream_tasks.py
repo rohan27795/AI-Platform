@@ -21,7 +21,6 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from datetime import UTC, datetime
 from typing import Any
 
 import structlog
@@ -33,9 +32,9 @@ from app.workers.celery_app import sync_session
 logger = structlog.get_logger(__name__)
 
 _SEVERITY_MAP: dict[str, AlertSeverity] = {
-    "low":      AlertSeverity.LOW,
-    "medium":   AlertSeverity.MEDIUM,
-    "high":     AlertSeverity.HIGH,
+    "low": AlertSeverity.LOW,
+    "medium": AlertSeverity.MEDIUM,
+    "high": AlertSeverity.HIGH,
     "critical": AlertSeverity.CRITICAL,
 }
 
@@ -46,8 +45,8 @@ _SEVERITY_MAP: dict[str, AlertSeverity] = {
 @shared_task(
     bind=True,
     name="app.workers.stream_tasks.moderate_live_chunk_task",
-    max_retries=0,          # live analysis — no retries (stale by the time it retried)
-    soft_time_limit=25,     # 25 s soft limit (GPT-4o vision p95 ≈ 8 s)
+    max_retries=0,  # live analysis — no retries (stale by the time it retried)
+    soft_time_limit=25,  # 25 s soft limit (GPT-4o vision p95 ≈ 8 s)
     time_limit=30,
 )
 def moderate_live_chunk_task(
@@ -133,6 +132,7 @@ def _publish_to_redis(stream_id: str, event: dict[str, Any]) -> None:
     """Publish a moderation event to the Redis pub/sub channel for this stream."""
     try:
         import redis as sync_redis
+
         from app.config import settings
 
         r = sync_redis.from_url(settings.REDIS_URL, decode_responses=True)
@@ -146,6 +146,7 @@ def _notify_minor_detected(db: Any, stream: LiveStream, stream_id: str) -> None:
     """Fire a high-priority notification to the stream owner when a minor is detected."""
     try:
         from app.services.notification_dispatcher import dispatch_sync
+
         dispatch_sync(
             user_id=str(stream.owner_id),
             channels=["in_app", "email"],

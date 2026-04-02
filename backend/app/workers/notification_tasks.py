@@ -57,7 +57,6 @@ def send_email_notification_task(
         user_name:        Recipient display name for personalisation.
         extra:            Additional context (video_title, violation_type, …).
     """
-    from app.models.notification import Notification
     from app.services.email_service import EmailService
 
     extra = extra or {}
@@ -150,9 +149,7 @@ def send_whatsapp_notification_task(
 
     extra = extra or {}
     svc = WhatsAppService()
-    logger.info(
-        "send_whatsapp_task_start", notification_id=notification_id, event_type=event_type
-    )
+    logger.info("send_whatsapp_task_start", notification_id=notification_id, event_type=event_type)
 
     try:
         result: dict[str, Any]
@@ -207,9 +204,7 @@ def send_whatsapp_notification_task(
         return result
 
     except Exception as exc:
-        logger.error(
-            "send_whatsapp_task_failed", notification_id=notification_id, error=str(exc)
-        )
+        logger.error("send_whatsapp_task_failed", notification_id=notification_id, error=str(exc))
         _mark_failed(notification_id)
         raise self.retry(exc=exc) from exc
 
@@ -243,9 +238,7 @@ def send_inapp_notification_task(
 
     from app.models.notification import Notification
 
-    logger.info(
-        "send_inapp_task_start", notification_id=notification_id, user_id=user_id
-    )
+    logger.info("send_inapp_task_start", notification_id=notification_id, user_id=user_id)
 
     try:
         notif_dict: dict[str, Any] = {}
@@ -322,8 +315,9 @@ def process_notification_batch_task(
     Returns:
         {"batched": int, "dispatched": bool}
     """
-    from app.models.notification import Notification, NotificationChannel, NotificationStatus
     from sqlalchemy import and_
+
+    from app.models.notification import Notification, NotificationChannel, NotificationStatus
 
     logger.info(
         "batch_notification_task_start",
@@ -357,9 +351,7 @@ def process_notification_batch_task(
         # For batched in-app: mark all sent
         if channel == "in_app":
             for nid in pending_ids:
-                send_inapp_notification_task.delay(
-                    notification_id=nid, user_id=user_id
-                )
+                send_inapp_notification_task.delay(notification_id=nid, user_id=user_id)
 
         logger.info(
             "batch_notification_task_done",
@@ -395,7 +387,6 @@ def send_daily_digest_task(self, user_id: str) -> dict[str, Any]:
     Returns:
         {"sent": bool, "email": str}
     """
-    import asyncio
     from datetime import timedelta
 
     from sqlalchemy import and_, func
@@ -505,7 +496,6 @@ def send_daily_digests_beat_task(self) -> dict[str, Any]:
     and enqueues a send_daily_digest_task for each.
     """
     from app.models.notification import NotificationFrequency, NotificationPreference
-    from app.models.user import User
 
     logger.info("daily_digests_beat_start")
     dispatched = 0

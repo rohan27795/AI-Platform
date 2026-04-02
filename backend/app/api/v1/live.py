@@ -31,7 +31,7 @@ from app.config import settings
 from app.core.exceptions import NotFoundError
 from app.core.security import decode_token
 from app.dependencies import get_db, get_redis
-from app.models.alert import Alert, AlertSeverity, LiveStream, StreamStatus
+from app.models.alert import Alert, LiveStream, StreamStatus
 from app.schemas.live import (
     AlertListResponse,
     AlertResponse,
@@ -46,9 +46,9 @@ router = APIRouter(prefix="/live", tags=["live"])
 logger = structlog.get_logger(__name__)
 
 # Frame-rate limiter key prefix in Redis: live:rl:{stream_id}
-_FRAME_RL_KEY   = "live:rl:{sid}"
-_FRAME_RL_MAX   = 10   # max POST /frames requests per stream per 10-second window
-_FRAME_RL_WIN   = 10   # seconds
+_FRAME_RL_KEY = "live:rl:{sid}"
+_FRAME_RL_MAX = 10  # max POST /frames requests per stream per 10-second window
+_FRAME_RL_WIN = 10  # seconds
 
 
 # ── GET /live/streams ─────────────────────────────────────────────────────────
@@ -140,7 +140,7 @@ async def stop_stream(
     stream_id: uuid.UUID,
     current_user: OperatorUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    redis=Depends(get_redis),
+    redis=Depends(get_redis),  # noqa: B008
 ) -> MessageResponse:
     result = await db.execute(select(LiveStream).where(LiveStream.id == stream_id))
     stream = result.scalar_one_or_none()
@@ -173,7 +173,7 @@ async def start_moderation(
     stream_id: uuid.UUID,
     current_user: OperatorUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    redis=Depends(get_redis),
+    redis=Depends(get_redis),  # noqa: B008
 ) -> StreamResponse:
     result = await db.execute(select(LiveStream).where(LiveStream.id == stream_id))
     stream = result.scalar_one_or_none()
@@ -206,7 +206,7 @@ async def stop_moderation(
     stream_id: uuid.UUID,
     current_user: OperatorUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    redis=Depends(get_redis),
+    redis=Depends(get_redis),  # noqa: B008
 ) -> StreamResponse:
     result = await db.execute(select(LiveStream).where(LiveStream.id == stream_id))
     stream = result.scalar_one_or_none()
@@ -238,7 +238,7 @@ async def submit_frames(
     body: FrameSubmitRequest,
     current_user: OperatorUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    redis=Depends(get_redis),
+    redis=Depends(get_redis),  # noqa: B008
 ) -> MessageResponse:
     """
     Accept a batch of base64-encoded JPEG frames from the browser capture loop
@@ -268,6 +268,7 @@ async def submit_frames(
 
     # Queue the analysis task
     from app.workers.stream_tasks import moderate_live_chunk_task
+
     moderate_live_chunk_task.delay(
         stream_id=sid,
         frames_b64=body.frames,
@@ -352,6 +353,7 @@ async def websocket_stream(
 
     # Create a dedicated Redis connection for pub/sub
     import redis.asyncio as aioredis
+
     pubsub_redis = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
     pubsub = pubsub_redis.pubsub()
     await pubsub.subscribe(channel)

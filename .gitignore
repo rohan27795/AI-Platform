@@ -165,7 +165,7 @@ pnpm-debug.log*
 *.pb
 *.h5
 *.bin
-models/
+/models/
 checkpoints/
 weights/
 

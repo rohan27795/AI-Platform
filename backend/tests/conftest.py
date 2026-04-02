@@ -10,11 +10,10 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+import app.models  # noqa: F401 — register all SQLAlchemy tables on metadata
 from app.dependencies import get_db, get_redis
 from app.main import app
 from app.models.base import Base
-
-import app.models  # noqa: F401 — register all SQLAlchemy tables on metadata
 
 # ── In-memory SQLite engine for tests ────────────────────────────────────────
 

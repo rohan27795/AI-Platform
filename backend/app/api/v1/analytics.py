@@ -43,15 +43,11 @@ def _ownership_filters(current_user, filter_user_id: uuid.UUID | None = None) ->
     """Return additional WHERE clauses to scope events by video ownership."""
     if current_user.role != UserRole.ADMIN:
         return [
-            AnalyticsEvent.video_id.in_(
-                select(Video.id).where(Video.owner_id == current_user.id)
-            )
+            AnalyticsEvent.video_id.in_(select(Video.id).where(Video.owner_id == current_user.id))
         ]
     if filter_user_id:
         return [
-            AnalyticsEvent.video_id.in_(
-                select(Video.id).where(Video.owner_id == filter_user_id)
-            )
+            AnalyticsEvent.video_id.in_(select(Video.id).where(Video.owner_id == filter_user_id))
         ]
     return []
 
@@ -72,7 +68,9 @@ async def get_summary(
 ) -> AnalyticsSummary:
     is_admin = current_user.role == UserRole.ADMIN
     filter_user_id = user_id if is_admin else None
-    ckey = _cache_key(str(current_user.id), is_admin, str(filter_user_id) if filter_user_id else None)
+    ckey = _cache_key(
+        str(current_user.id), is_admin, str(filter_user_id) if filter_user_id else None
+    )
 
     cached = await redis.get(ckey)
     if cached:

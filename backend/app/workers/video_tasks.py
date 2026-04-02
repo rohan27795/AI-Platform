@@ -280,8 +280,8 @@ def run_analysis_pipeline_task(
     _DECISION_TO_STATUS: dict[str, ModerationStatus] = {
         "approved": ModerationStatus.APPROVED,
         "rejected": ModerationStatus.REJECTED,
-        "escalated": ModerationStatus.REJECTED,   # certain enough violation → auto-reject
-        "needs_review": ModerationStatus.FLAGGED, # uncertain → auto-flag, not blocked
+        "escalated": ModerationStatus.REJECTED,  # certain enough violation → auto-reject
+        "needs_review": ModerationStatus.FLAGGED,  # uncertain → auto-flag, not blocked
     }
     mod_status = _DECISION_TO_STATUS.get(report.decision.value, ModerationStatus.FLAGGED)
 
@@ -366,8 +366,10 @@ def run_analysis_pipeline_task(
     from app.workers.moderation_tasks import record_moderation_decision_task
 
     priority = (
-        2 if mod_status == ModerationStatus.REJECTED
-        else 1 if mod_status == ModerationStatus.FLAGGED
+        2
+        if mod_status == ModerationStatus.REJECTED
+        else 1
+        if mod_status == ModerationStatus.FLAGGED
         else 0
     )
     record_moderation_decision_task.delay(
@@ -421,9 +423,7 @@ def _notify_moderation_complete(
     if is_violation:
         first_violation = violations_data[0] if violations_data else {}
         event_type = "moderation.flagged"
-        priority = (
-            "critical" if mod_status == ModerationStatus.REJECTED else "high"
-        )
+        priority = "critical" if mod_status == ModerationStatus.REJECTED else "high"
         title = (
             f"Content rejected — {video_title}"
             if mod_status == ModerationStatus.REJECTED
@@ -444,7 +444,7 @@ def _notify_moderation_complete(
         event_type = "moderation.complete"
         priority = "medium"
         title = f"Moderation complete — {video_title}"
-        message = f"Your video \"{video_title}\" has been reviewed and approved."
+        message = f'Your video "{video_title}" has been reviewed and approved.'
         extra = {
             "video_title": video_title,
             "status": mod_status.value,
@@ -543,25 +543,37 @@ def process_url_video_task(
             # Upload thumbnail — prefer platform thumbnail, fall back to FFmpeg
             thumb_key: str | None = None
             thumb_candidates = [
-                f for f in os.listdir(tmpdir)
-                if f.startswith(info.get("id", "")) and f.lower().endswith(
-                    (".jpg", ".jpeg", ".png", ".webp")
-                )
+                f
+                for f in os.listdir(tmpdir)
+                if f.startswith(info.get("id", ""))
+                and f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
             ]
             if thumb_candidates:
                 thumb_src = os.path.join(tmpdir, thumb_candidates[0])
                 thumb_key = f"thumbnails/{video_id}.jpg"
                 with open(thumb_src, "rb") as fh:
                     _s3_client().upload_fileobj(
-                        fh, settings.S3_BUCKET_NAME, thumb_key,
+                        fh,
+                        settings.S3_BUCKET_NAME,
+                        thumb_key,
                         ExtraArgs={"ContentType": "image/jpeg"},
                     )
             else:
                 # Generate via FFmpeg as fallback
                 tmp_thumb_fd, tmp_thumb_path = tempfile.mkstemp(suffix=".jpg")
                 os.close(tmp_thumb_fd)
-                cmd = ["ffmpeg", "-y", "-i", tmp_video_path, "-vframes", "1",
-                       "-an", "-q:v", "2", tmp_thumb_path]
+                cmd = [
+                    "ffmpeg",
+                    "-y",
+                    "-i",
+                    tmp_video_path,
+                    "-vframes",
+                    "1",
+                    "-an",
+                    "-q:v",
+                    "2",
+                    tmp_thumb_path,
+                ]
                 proc = subprocess.run(cmd, capture_output=True, timeout=60, check=False)
                 if proc.returncode == 0:
                     thumb_key = f"thumbnails/{video_id}.jpg"

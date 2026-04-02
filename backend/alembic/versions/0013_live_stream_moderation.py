@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0013_live_stream_moderation"
@@ -20,10 +21,22 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     # live_streams — moderation control columns
-    op.add_column("live_streams", sa.Column("moderation_active", sa.Boolean(), nullable=False, server_default="false"))
-    op.add_column("live_streams", sa.Column("moderation_started_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("live_streams", sa.Column("moderation_stopped_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("live_streams", sa.Column("frames_processed", sa.Integer(), nullable=False, server_default="0"))
+    op.add_column(
+        "live_streams",
+        sa.Column("moderation_active", sa.Boolean(), nullable=False, server_default="false"),
+    )
+    op.add_column(
+        "live_streams",
+        sa.Column("moderation_started_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        "live_streams",
+        sa.Column("moderation_stopped_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        "live_streams",
+        sa.Column("frames_processed", sa.Integer(), nullable=False, server_default="0"),
+    )
 
     # alerts — confidence score
     op.add_column("alerts", sa.Column("confidence", sa.Float(), nullable=True))

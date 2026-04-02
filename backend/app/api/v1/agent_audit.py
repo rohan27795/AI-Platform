@@ -28,17 +28,18 @@ from app.dependencies import get_db
 from app.models.agent_audit import AgentAuditLog, AgentAuditStatus
 from app.schemas.agent_audit import AgentAuditListResponse, AgentAuditLogResponse
 
+
 # Shared handler (mounted under two URL prefixes).
 async def list_agent_audit_logs(
     _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    agent_id: str | None = Query(None, description="Filter by agent id"),
-    status: AgentAuditStatus | None = Query(None, description="Filter by status"),
-    action_type: str | None = Query(None, description="Filter by action type"),
-    start_date: datetime | None = Query(None, description="Filter: event timestamp >= start_date"),
-    end_date: datetime | None = Query(None, description="Filter: event timestamp <= end_date"),
-    page: int = Query(1, ge=1),
-    limit: int = Query(50, ge=1, le=200),
+    agent_id: str | None = Query(None, description="Filter by agent id"),  # noqa: B008
+    status: AgentAuditStatus | None = Query(None, description="Filter by status"),  # noqa: B008
+    action_type: str | None = Query(None, description="Filter by action type"),  # noqa: B008
+    start_date: datetime | None = Query(None, description="Filter: event timestamp >= start_date"),  # noqa: B008
+    end_date: datetime | None = Query(None, description="Filter: event timestamp <= end_date"),  # noqa: B008
+    page: int = Query(1, ge=1),  # noqa: B008
+    limit: int = Query(50, ge=1, le=200),  # noqa: B008
 ) -> AgentAuditListResponse:
     q = select(AgentAuditLog)
 

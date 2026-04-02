@@ -43,8 +43,12 @@ class LiveStream(Base, UUIDMixin, TimestampMixin):
 
     # Live moderation control
     moderation_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    moderation_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    moderation_stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    moderation_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    moderation_stopped_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     frames_processed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 

@@ -2,10 +2,10 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     admin_billing,
+    agent_audit,
     alerts,
     analytics,
     api_keys,
-    agent_audit,
     audit,
     auth,
     billing,

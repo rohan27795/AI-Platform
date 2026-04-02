@@ -11,9 +11,9 @@ from unittest.mock import MagicMock
 import pytest
 
 import app.ai.graphs.video_analysis_graph as graph_module
-from app.services.agent_audit_service import AgentAuditLoggingService
 from app.ai.graphs.video_analysis_graph import run_video_analysis
 from app.ai.schemas import ModerationDecision, ModerationReport
+from app.services.agent_audit_service import AgentAuditLoggingService
 
 
 def _chat_response(payload: dict) -> MagicMock:

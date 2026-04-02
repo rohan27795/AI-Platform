@@ -12,19 +12,19 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.analytics import AnalyticsEvent, EventType
 from app.models.agent_audit import AgentAuditLog, AgentAuditStatus
-from app.models.moderation import ModerationResult, ModerationStatus
-from app.models.report import ReportJob, ReportOrientation, ReportStatus, ReportTemplate, ReportType
-from app.models.user import User, UserRole
-from app.models.video import Video, VideoStatus
+from app.models.analytics import AnalyticsEvent, EventType
+from app.models.moderation import ModerationResult
+from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportType
+from app.models.user import User
+from app.models.video import Video
 from app.schemas.report import ReportFilters, ReportGenerateRequest, ReportTemplateCreate
 
 logger = structlog.get_logger(__name__)
@@ -33,22 +33,49 @@ logger = structlog.get_logger(__name__)
 
 _DEFAULT_COLUMNS: dict[ReportType, list[str]] = {
     ReportType.MODERATION_SUMMARY: [
-        "video_id", "video_title", "status", "overall_confidence",
-        "violation_count", "ai_model", "processing_time_ms", "created_at",
+        "video_id",
+        "video_title",
+        "status",
+        "overall_confidence",
+        "violation_count",
+        "ai_model",
+        "processing_time_ms",
+        "created_at",
     ],
     ReportType.VIDEO_ACTIVITY: [
-        "video_id", "title", "status", "source", "duration_seconds",
-        "file_size_bytes", "owner_email", "created_at",
+        "video_id",
+        "title",
+        "status",
+        "source",
+        "duration_seconds",
+        "file_size_bytes",
+        "owner_email",
+        "created_at",
     ],
     ReportType.USER_ACTIVITY: [
-        "user_id", "email", "name", "role", "is_active", "created_at",
+        "user_id",
+        "email",
+        "name",
+        "role",
+        "is_active",
+        "created_at",
     ],
     ReportType.AGENT_PERFORMANCE: [
-        "trace_id", "agent_name", "status", "duration_ms", "input_tokens",
-        "output_tokens", "error_message", "created_at",
+        "trace_id",
+        "agent_name",
+        "status",
+        "duration_ms",
+        "input_tokens",
+        "output_tokens",
+        "error_message",
+        "created_at",
     ],
     ReportType.VIOLATION_BREAKDOWN: [
-        "event_date", "category", "count", "avg_confidence", "video_count",
+        "event_date",
+        "category",
+        "count",
+        "avg_confidence",
+        "video_count",
     ],
 }
 
@@ -173,9 +200,7 @@ async def list_jobs(
     return list(result.scalars().all()), total
 
 
-async def mark_job_generating(
-    db: AsyncSession, job_id: uuid.UUID, celery_task_id: str
-) -> None:
+async def mark_job_generating(db: AsyncSession, job_id: uuid.UUID, celery_task_id: str) -> None:
     result = await db.execute(select(ReportJob).where(ReportJob.id == job_id))
     job = result.scalar_one_or_none()
     if job:
@@ -202,9 +227,7 @@ async def mark_job_ready(
     logger.info("report_job_ready", job_id=str(job_id), s3_key=s3_key)
 
 
-async def mark_job_failed(
-    db: AsyncSession, job_id: uuid.UUID, error_message: str
-) -> None:
+async def mark_job_failed(db: AsyncSession, job_id: uuid.UUID, error_message: str) -> None:
     result = await db.execute(select(ReportJob).where(ReportJob.id == job_id))
     job = result.scalar_one_or_none()
     if job:
@@ -242,9 +265,7 @@ def _parse_filters(job_or_request: ReportJob | ReportFilters) -> ReportFilters:
     return ReportFilters.model_validate_json(raw)
 
 
-def _resolve_columns(
-    report_type: ReportType, requested: list[str] | None
-) -> list[str]:
+def _resolve_columns(report_type: ReportType, requested: list[str] | None) -> list[str]:
     defaults = _DEFAULT_COLUMNS.get(report_type, [])
     if not requested:
         return defaults
@@ -281,9 +302,15 @@ async def _moderation_summary(
     if rf.statuses:
         base.append(ModerationResult.status.in_(rf.statuses))
     if rf.date_from:
-        base.append(ModerationResult.created_at >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=timezone.utc))
+        base.append(
+            ModerationResult.created_at
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
+        )
     if rf.date_to:
-        base.append(ModerationResult.created_at <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=timezone.utc))
+        base.append(
+            ModerationResult.created_at
+            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+        )
 
     total = await db.scalar(select(func.count(ModerationResult.id)).where(*base)) or 0
 
@@ -346,9 +373,15 @@ async def _video_activity(
     if rf.video_sources:
         base.append(Video.source.in_(rf.video_sources))
     if rf.date_from:
-        base.append(Video.created_at >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=timezone.utc))
+        base.append(
+            Video.created_at
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
+        )
     if rf.date_to:
-        base.append(Video.created_at <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=timezone.utc))
+        base.append(
+            Video.created_at
+            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+        )
     if rf.statuses:
         base.append(Video.status.in_(rf.statuses))
 
@@ -403,9 +436,15 @@ async def _user_activity(
     if rf.user_roles:
         base.append(User.role.in_(rf.user_roles))
     if rf.date_from:
-        base.append(User.created_at >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=timezone.utc))
+        base.append(
+            User.created_at
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
+        )
     if rf.date_to:
-        base.append(User.created_at <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=timezone.utc))
+        base.append(
+            User.created_at
+            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+        )
 
     total = await db.scalar(select(func.count(User.id)).where(*base)) or 0
 
@@ -445,9 +484,15 @@ async def _agent_performance(
 ) -> dict[str, Any]:
     base: list = []
     if rf.date_from:
-        base.append(AgentAuditLog.created_at >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=timezone.utc))
+        base.append(
+            AgentAuditLog.created_at
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
+        )
     if rf.date_to:
-        base.append(AgentAuditLog.created_at <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=timezone.utc))
+        base.append(
+            AgentAuditLog.created_at
+            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+        )
 
     total = await db.scalar(select(func.count(AgentAuditLog.id)).where(*base)) or 0
 
@@ -471,9 +516,7 @@ async def _agent_performance(
             "input_tokens": "—",  # not stored on agent_audit_logs
             "output_tokens": "—",
             "error_message": (
-                (al.output_summary or "—")
-                if al.status == AgentAuditStatus.FAILED
-                else "—"
+                (al.output_summary or "—") if al.status == AgentAuditStatus.FAILED else "—"
             ),
             "created_at": al.created_at.isoformat() if al.created_at else "—",
         }

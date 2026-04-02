@@ -25,9 +25,7 @@ class ApiKey(Base, UUIDMixin, TimestampMixin):
     key_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     # Displayable masked form, e.g. "sk_live_abc1••••••••1234"
     masked: Mapped[str] = mapped_column(String(80), nullable=False)
-    last_used_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     request_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
@@ -42,7 +40,7 @@ class ApiKey(Base, UUIDMixin, TimestampMixin):
             key_hash — SHA-256 hex digest, stored for lookup
             masked   — display-safe form with middle characters replaced
         """
-        raw = "sk_live_" + secrets.token_hex(20)          # 48 chars total
+        raw = "sk_live_" + secrets.token_hex(20)  # 48 chars total
         key_hash = hashlib.sha256(raw.encode()).hexdigest()
         masked = raw[:12] + "••••••••••••" + raw[-4:]
         return raw, key_hash, masked

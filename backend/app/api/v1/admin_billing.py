@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AdminUser
 from app.dependencies import get_db
-from app.schemas.billing import AdminRevenueResponse, RevenueSeriesPoint, SubscriberItem, SubscriberListResponse
+from app.schemas.billing import (
+    AdminRevenueResponse,
+    RevenueSeriesPoint,
+    SubscriberItem,
+    SubscriberListResponse,
+)
 from app.services.billing_service import admin_revenue_summary, list_subscribers_union
 
 router = APIRouter(prefix="/admin/billing", tags=["admin-billing"])
@@ -25,7 +30,7 @@ RevenuePeriod = Literal["daily", "weekly", "monthly", "all"]
 async def get_revenue(
     _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    period: RevenuePeriod = Query("monthly", description="Aggregation window"),
+    period: RevenuePeriod = Query("monthly", description="Aggregation window"),  # noqa: B008
 ) -> AdminRevenueResponse:
     raw = await admin_revenue_summary(db, period)
     return AdminRevenueResponse(

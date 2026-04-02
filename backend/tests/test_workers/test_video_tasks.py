@@ -182,11 +182,16 @@ class TestRunAnalysisPipelineTask:
     def test_happy_path_writes_moderation_result(self, mock_run, mock_sync_session):
         mock_run.return_value = _fake_report()
 
+        mock_video = MagicMock()
+        mock_video.tenant_id = None
+        mock_video.owner_id = None
+        mock_video.title = "Test Video"
+
         mock_db = MagicMock()
         mock_db.__enter__ = lambda s: mock_db
         mock_db.__exit__ = MagicMock(return_value=False)
         mock_db.query.return_value.filter.return_value.first.return_value = None
-        mock_db.get.return_value = MagicMock()
+        mock_db.get.return_value = mock_video
         mock_sync_session.return_value = mock_db
 
         from app.workers.video_tasks import run_analysis_pipeline_task
@@ -195,26 +200,31 @@ class TestRunAnalysisPipelineTask:
 
         assert result["decision"] == "approved"
         assert result["confidence"] == 0.92
-        mock_db.add.assert_called_once()
+        assert mock_db.add.call_count == 2  # ModerationResult + AnalyticsEvent
 
     @patch("app.workers.video_tasks.sync_session")
     @patch("app.workers.video_tasks.asyncio.run")
     def test_existing_moderation_result_is_updated(self, mock_run, mock_sync_session):
         mock_run.return_value = _fake_report()
 
+        mock_video = MagicMock()
+        mock_video.tenant_id = None
+        mock_video.owner_id = None
+        mock_video.title = "Test Video"
+
         existing = MagicMock()
         mock_db = MagicMock()
         mock_db.__enter__ = lambda s: mock_db
         mock_db.__exit__ = MagicMock(return_value=False)
         mock_db.query.return_value.filter.return_value.first.return_value = existing
-        mock_db.get.return_value = MagicMock()
+        mock_db.get.return_value = mock_video
         mock_sync_session.return_value = mock_db
 
         from app.workers.video_tasks import run_analysis_pipeline_task
 
         run_analysis_pipeline_task(_VIDEO_ID, _S3_KEY)
 
-        mock_db.add.assert_not_called()
+        assert mock_db.add.call_count == 1  # Only AnalyticsEvent (existing result updated in-place)
         assert existing.status is not None
 
     @patch("app.workers.video_tasks._set_video_status")
