@@ -14,14 +14,37 @@ Worker startup:
 
 from __future__ import annotations
 
+from collections.abc import Generator
+from contextlib import contextmanager
+
 import structlog
 from celery import Celery
 from celery.signals import task_failure, task_postrun, task_prerun, task_retry
+from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.core.sync_db import _SessionFactory, sync_session  # noqa: F401
+from app.core.sync_db import _SessionFactory  # noqa: F401 — re-exported so tests can patch it here
 
 logger = structlog.get_logger(__name__)
+
+
+@contextmanager
+def sync_session() -> Generator[Session, None, None]:
+    """Yield a sync DB session; commit on success, rollback on error.
+
+    Defined here (not just re-exported from sync_db) so that tests can patch
+    ``app.workers.celery_app._SessionFactory`` and have it take effect.
+    """
+    session: Session = _SessionFactory()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
 
 # ── Celery app ─────────────────────────────────────────────────────────────────
 
