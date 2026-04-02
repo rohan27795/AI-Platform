@@ -19,6 +19,7 @@ from celery import Celery
 from celery.signals import task_failure, task_postrun, task_prerun, task_retry
 
 from app.config import settings
+from app.core.sync_db import _SessionFactory, sync_session  # noqa: F401
 
 logger = structlog.get_logger(__name__)
 
