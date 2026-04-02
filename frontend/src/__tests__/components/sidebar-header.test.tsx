@@ -2,8 +2,9 @@
  * F-02 — Dashboard Layout: Sidebar & Header component tests
  */
 import { render, screen } from '@testing-library/react';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
 
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: jest.fn(() => ({
@@ -13,6 +14,15 @@ jest.mock('@/hooks/useAuth', () => ({
     logout: jest.fn(),
   })),
 }));
+
+const renderWithQueryClient = (component: React.ReactElement) => {
+  const queryClient = new QueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
+      {component}
+    </QueryClientProvider>
+  );
+};
 
 describe('Sidebar (F-02)', () => {
   it('renders Dashboard navigation link', () => {
@@ -43,22 +53,22 @@ describe('Sidebar (F-02)', () => {
 
 describe('Header (F-02)', () => {
   it('renders a header HTML element', () => {
-    const { container } = render(<Header />);
+    const { container } = renderWithQueryClient(<Header />);
     expect(container.querySelector('header')).toBeInTheDocument();
   });
 
   it('renders user avatar with initials AU for "Admin User"', () => {
-    render(<Header />);
+    renderWithQueryClient(<Header />);
     expect(screen.getByText('AU')).toBeInTheDocument();
   });
 
   it('renders the Alerts bell button', () => {
-    render(<Header />);
+    renderWithQueryClient(<Header />);
     expect(screen.getByLabelText('Alerts')).toBeInTheDocument();
   });
 
   it('renders User menu button', () => {
-    render(<Header />);
+    renderWithQueryClient(<Header />);
     expect(screen.getByLabelText('User menu')).toBeInTheDocument();
   });
 });
