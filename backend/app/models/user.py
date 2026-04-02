@@ -9,6 +9,7 @@ from app.models.base import Base, TimestampMixin, UUIDMixin
 
 class UserRole(str, enum.Enum):
     """Roles for RBAC."""
+
     ADMIN = "admin"
     OPERATOR = "operator"
     API_CONSUMER = "api_consumer"
@@ -16,6 +17,7 @@ class UserRole(str, enum.Enum):
 
 class User(Base, UUIDMixin, TimestampMixin):
     """User entity for authentication and RBAC."""
+
     __tablename__ = "users"
 
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)

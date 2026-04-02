@@ -47,4 +47,3 @@ class AgentAuditLog(Base, UUIDMixin, TimestampMixin):
     event_timestamp: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-
