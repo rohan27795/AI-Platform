@@ -25,9 +25,9 @@ const renderWithQueryClient = (component: React.ReactElement) => {
 };
 
 describe('Sidebar (F-02)', () => {
-  it('renders Dashboard navigation link', () => {
+  it('renders Overview navigation link', () => {
     render(<Sidebar />);
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getByText('Overview')).toBeInTheDocument();
   });
 
   it('renders Videos navigation link', () => {

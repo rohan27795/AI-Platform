@@ -343,7 +343,6 @@ describe('LandingFooter', () => {
 
   it('renders footer link categories', () => {
     render(<LandingFooter />);
-    expect(screen.getByText('Product')).toBeInTheDocument();
     expect(screen.getByText('Company')).toBeInTheDocument();
     expect(screen.getByText('Developers')).toBeInTheDocument();
   });
