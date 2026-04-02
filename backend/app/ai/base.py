@@ -86,7 +86,7 @@ class BaseAgent:
         if text.startswith("```"):
             lines = text.splitlines()
             # Drop first line (```json or ```) and last ``` line
-            inner = [l for l in lines[1:] if l.strip() != "```"]
+            inner = [line for line in lines[1:] if line.strip() != "```"]
             text = "\n".join(inner).strip()
         return text or "{}"
 

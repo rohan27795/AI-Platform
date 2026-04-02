@@ -220,12 +220,14 @@ async def check_duplicates(
     results: list[DuplicateCheckResult] = []
     for item in body:
         row = await db.execute(
-            select(Video.id).where(
+            select(Video.id)
+            .where(
                 Video.title == item.filename,
                 Video.file_size_bytes == item.file_size_bytes,
                 Video.owner_id == current_user.id,
                 Video.deleted_at.is_(None),
-            ).limit(1)
+            )
+            .limit(1)
         )
         results.append(
             DuplicateCheckResult(

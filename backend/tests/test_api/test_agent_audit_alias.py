@@ -1,7 +1,7 @@
 """Agent audit list API — versioned path and non-versioned /api/admin alias."""
 
-from httpx import AsyncClient
 import pytest
+from httpx import AsyncClient
 
 
 @pytest.mark.asyncio

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from contextlib import suppress
 from typing import Annotated
 
 import structlog
@@ -31,7 +32,6 @@ from app.dependencies import get_db
 from app.models.report import ReportStatus
 from app.schemas.report import (
     ReportDownloadUrlResponse,
-    ReportFilters,
     ReportGenerateRequest,
     ReportJobListResponse,
     ReportJobResponse,
@@ -49,16 +49,12 @@ logger = structlog.get_logger(__name__)
 def _job_to_response(job) -> ReportJobResponse:
     filters_dict = None
     if job.filters:
-        try:
+        with suppress(Exception):
             filters_dict = json.loads(job.filters)
-        except Exception:
-            pass
     columns_list = None
     if job.columns:
-        try:
+        with suppress(Exception):
             columns_list = json.loads(job.columns)
-        except Exception:
-            pass
     return ReportJobResponse(
         id=job.id,
         title=job.title,
@@ -82,16 +78,12 @@ def _job_to_response(job) -> ReportJobResponse:
 def _template_to_response(tmpl) -> ReportTemplateResponse:
     filters_dict = None
     if tmpl.filters:
-        try:
+        with suppress(Exception):
             filters_dict = json.loads(tmpl.filters)
-        except Exception:
-            pass
     columns_list = None
     if tmpl.columns:
-        try:
+        with suppress(Exception):
             columns_list = json.loads(tmpl.columns)
-        except Exception:
-            pass
     return ReportTemplateResponse(
         id=tmpl.id,
         name=tmpl.name,

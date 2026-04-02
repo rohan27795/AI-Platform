@@ -86,4 +86,3 @@ class AgentAuditLoggingService:
 
 
 agent_audit_logger = AgentAuditLoggingService()
-

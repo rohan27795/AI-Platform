@@ -172,7 +172,9 @@ async def submit_review(
             if queue_item.moderation_result_id:
                 # Follow the FK directly
                 mr_result = await db.execute(
-                    select(ModerationResult).where(ModerationResult.id == queue_item.moderation_result_id)
+                    select(ModerationResult).where(
+                        ModerationResult.id == queue_item.moderation_result_id
+                    )
                 )
                 moderation = mr_result.scalar_one_or_none()
             if not moderation:

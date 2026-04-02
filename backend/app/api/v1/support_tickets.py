@@ -89,9 +89,7 @@ async def update_ticket(
     _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SupportTicketResponse:
-    result = await db.execute(
-        select(SupportTicket).where(SupportTicket.id == uuid.UUID(ticket_id))
-    )
+    result = await db.execute(select(SupportTicket).where(SupportTicket.id == uuid.UUID(ticket_id)))
     ticket = result.scalar_one_or_none()
     if ticket is None:
         raise NotFoundError("Support ticket not found.")

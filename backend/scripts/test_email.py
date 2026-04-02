@@ -1,7 +1,8 @@
 """Quick smoke-test for the SendGrid email service."""
+
 from app.services.email_service import EmailService
 
-TO = "your.real@email.com"   # <-- change this
+TO = "your.real@email.com"  # <-- change this
 
 svc = EmailService()
 result = svc.send_moderation_complete(

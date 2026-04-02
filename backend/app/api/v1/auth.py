@@ -44,6 +44,7 @@ logger = structlog.get_logger(__name__)
 
 # ── Audit helper ──────────────────────────────────────────────────────────────
 
+
 def _get_client_ip(request: Request) -> str | None:
     """Return the real client IP, respecting X-Forwarded-For from proxies."""
     forwarded_for = request.headers.get("x-forwarded-for")
@@ -107,6 +108,7 @@ async def _log_access_and_commit(
 
 # ── POST /auth/register ───────────────────────────────────────────────────────
 
+
 @router.post(
     "/register",
     response_model=LoginResponse,
@@ -156,6 +158,7 @@ async def register(
 
     # Welcome notifications — email always; WhatsApp if number provided
     from app.services.notification_dispatcher import dispatch_async
+
     channels = ["email", "in_app"]
     if user.whatsapp_number:
         channels.append("whatsapp")
@@ -182,6 +185,7 @@ async def register(
 
 # ── POST /auth/login ──────────────────────────────────────────────────────────
 
+
 @router.post(
     "/login",
     response_model=LoginResponse,
@@ -199,29 +203,48 @@ async def login(
     # Wrong password or unknown email — commit audit before raise (get_db rolls back on error)
     if user is None:
         await _log_access_and_commit(
-            db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
-            email=body.email, request=request, failure_reason="user_not_found",
+            db,
+            action=AuditAction.LOGIN,
+            status=AuditStatus.FAILURE,
+            email=body.email,
+            request=request,
+            failure_reason="user_not_found",
         )
         raise UnauthorizedError("Invalid email or password.")
 
     if not verify_password(body.password, user.password_hash):
         await _log_access_and_commit(
-            db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
-            email=body.email, request=request, user=user, failure_reason="invalid_password",
+            db,
+            action=AuditAction.LOGIN,
+            status=AuditStatus.FAILURE,
+            email=body.email,
+            request=request,
+            user=user,
+            failure_reason="invalid_password",
         )
         raise UnauthorizedError("Invalid email or password.")
 
     if user.is_blocked:
         await _log_access_and_commit(
-            db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
-            email=body.email, request=request, user=user, failure_reason="account_blocked",
+            db,
+            action=AuditAction.LOGIN,
+            status=AuditStatus.FAILURE,
+            email=body.email,
+            request=request,
+            user=user,
+            failure_reason="account_blocked",
         )
         raise ForbiddenError("Your account has been permanently blocked. Contact an administrator.")
 
     if not user.is_active:
         await _log_access_and_commit(
-            db, action=AuditAction.LOGIN, status=AuditStatus.FAILURE,
-            email=body.email, request=request, user=user, failure_reason="account_suspended",
+            db,
+            action=AuditAction.LOGIN,
+            status=AuditStatus.FAILURE,
+            email=body.email,
+            request=request,
+            user=user,
+            failure_reason="account_suspended",
         )
         raise ForbiddenError("Your account has been suspended. Contact an administrator.")
 
@@ -237,8 +260,12 @@ async def login(
     )
 
     await _log_access(
-        db, action=AuditAction.LOGIN, status=AuditStatus.SUCCESS,
-        email=body.email, request=request, user=user,
+        db,
+        action=AuditAction.LOGIN,
+        status=AuditStatus.SUCCESS,
+        email=body.email,
+        request=request,
+        user=user,
     )
 
     logger.info("user_logged_in", user_id=user_id)
@@ -250,6 +277,7 @@ async def login(
 
 
 # ── POST /auth/refresh ────────────────────────────────────────────────────────
+
 
 @router.post(
     "/refresh",
@@ -298,6 +326,7 @@ async def refresh(
 
 # ── POST /auth/logout ─────────────────────────────────────────────────────────
 
+
 @router.post(
     "/logout",
     response_model=MessageResponse,
@@ -313,14 +342,19 @@ async def logout(
     deleted = await redis.delete(refresh_token_key(body.refresh_token))
     if deleted:
         await _log_access(
-            db, action=AuditAction.LOGOUT, status=AuditStatus.SUCCESS,
-            email=current_user.email, request=request, user=current_user,
+            db,
+            action=AuditAction.LOGOUT,
+            status=AuditStatus.SUCCESS,
+            email=current_user.email,
+            request=request,
+            user=current_user,
         )
         logger.info("user_logged_out", user_id=str(current_user.id))
     return MessageResponse(message="Logged out successfully.")
 
 
 # ── GET /auth/me ──────────────────────────────────────────────────────────────
+
 
 @router.get(
     "/me",
@@ -390,12 +424,11 @@ async def forgot_password(
         db.add(reset_token)
         await db.flush()
 
-        reset_url = (
-            f"{settings.FRONTEND_URL}/reset-password?token={raw_token}"
-        )
+        reset_url = f"{settings.FRONTEND_URL}/reset-password?token={raw_token}"
 
         try:
             from app.services.email_service import EmailService
+
             EmailService().send_password_reset(
                 to_email=user.email,
                 user_name=user.name or user.email,
@@ -413,6 +446,7 @@ async def forgot_password(
 
 
 # ── POST /auth/reset-password ─────────────────────────────────────────────────
+
 
 @router.post(
     "/reset-password",
@@ -464,11 +498,14 @@ async def reset_password(
     # Send confirmation email (non-fatal)
     try:
         from app.services.email_service import EmailService
+
         EmailService().send_password_reset_confirmation(
             to_email=user.email,
             user_name=user.name or user.email,
         )
     except Exception as exc:
-        logger.error("reset_password_confirmation_email_failed", user_id=str(user.id), error=str(exc))
+        logger.error(
+            "reset_password_confirmation_email_failed", user_id=str(user.id), error=str(exc)
+        )
 
     return MessageResponse(message="Your password has been reset successfully. You can now log in.")

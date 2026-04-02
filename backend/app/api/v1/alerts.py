@@ -60,9 +60,11 @@ async def create_alert(
     stream = stream_result.scalar_one_or_none()
     if stream:
         from app.models.user import User
+
         owner = await db.get(User, stream.owner_id)
         if owner:
             from app.services.notification_dispatcher import dispatch_async
+
             notif_channels = ["in_app"]
             if severity in (AlertSeverity.HIGH, AlertSeverity.CRITICAL) and owner.whatsapp_number:
                 notif_channels.append("whatsapp")
