@@ -93,8 +93,9 @@ def _run(job_id: str, log) -> dict:
     from app.services.report_service import fetch_report_data
 
     async def _fetch() -> dict:
-        from app.dependencies import get_engine
         from sqlalchemy.ext.asyncio import AsyncSession
+
+        from app.dependencies import get_engine
 
         engine = get_engine()
         async with AsyncSession(engine) as async_db:

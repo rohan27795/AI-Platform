@@ -19,7 +19,6 @@ from celery import Celery
 from celery.signals import task_failure, task_postrun, task_prerun, task_retry
 
 from app.config import settings
-from app.core.sync_db import sync_session
 
 logger = structlog.get_logger(__name__)
 
@@ -47,7 +46,7 @@ celery_app.conf.update(
     task_routes={
         "app.workers.video_tasks.*": {"queue": "video"},
         "app.workers.moderation_tasks.*": {"queue": "moderation"},
-        "app.workers.stream_tasks.*":     {"queue": "streams"},
+        "app.workers.stream_tasks.*": {"queue": "streams"},
         "app.workers.analytics_tasks.*": {"queue": "analytics"},
         "app.workers.cleanup_tasks.*": {"queue": "cleanup"},
         "app.workers.report_tasks.*": {"queue": "reports"},

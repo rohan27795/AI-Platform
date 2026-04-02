@@ -371,7 +371,9 @@ def record_moderation_decision_task(
                 existing.status = status_enum
                 existing.priority = priority
                 existing.moderation_result_id = (
-                    uuid.UUID(moderation_result_id) if moderation_result_id else existing.moderation_result_id
+                    uuid.UUID(moderation_result_id)
+                    if moderation_result_id
+                    else existing.moderation_result_id
                 )
                 item_id = str(existing.id)
                 logger.info("record_moderation_decision_updated", queue_item_id=item_id)
@@ -390,7 +392,9 @@ def record_moderation_decision_task(
             db.flush()
             item_id = str(item.id)
 
-        logger.info("record_moderation_decision_done", queue_item_id=item_id, final_status=final_status)
+        logger.info(
+            "record_moderation_decision_done", queue_item_id=item_id, final_status=final_status
+        )
         return {"queue_item_id": item_id, "created": True}
 
     except Exception as exc:
@@ -399,6 +403,7 @@ def record_moderation_decision_task(
 
 
 # ── Kept for backward compatibility (live-stream segments, re-runs) ────────────
+
 
 @shared_task(
     bind=True,

@@ -4,7 +4,6 @@ import uuid
 import orjson
 import structlog
 from fastapi import Request, Response
-from fastapi.responses import ORJSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from app.core.rate_limit import RateLimiter, match_tier
@@ -97,6 +96,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         try:
             from app.dependencies import get_redis_client
+
             redis_client = get_redis_client()
             limiter = RateLimiter(redis_client)
             client_ip = self._get_client_ip(request)
@@ -107,13 +107,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         if not result.allowed:
-            content = orjson.dumps({
-                "error": {
-                    "code": "RATE_LIMIT_EXCEEDED",
-                    "message": "Too many requests. Please slow down and try again later.",
-                    "details": {"retry_after_seconds": result.retry_after},
+            content = orjson.dumps(
+                {
+                    "error": {
+                        "code": "RATE_LIMIT_EXCEEDED",
+                        "message": "Too many requests. Please slow down and try again later.",
+                        "details": {"retry_after_seconds": result.retry_after},
+                    }
                 }
-            })
+            )
             headers = {
                 "Content-Type": "application/json",
                 "Retry-After": str(result.retry_after),
@@ -126,9 +128,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
 
         # Append rate limit headers on allowed responses too (for client awareness)
-        response.headers["X-RateLimit-Limit"]     = str(result.limit)
+        response.headers["X-RateLimit-Limit"] = str(result.limit)
         response.headers["X-RateLimit-Remaining"] = str(result.remaining)
-        response.headers["X-RateLimit-Reset"]     = str(result.reset_at)
+        response.headers["X-RateLimit-Reset"] = str(result.reset_at)
         return response
 
 

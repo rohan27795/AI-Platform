@@ -54,7 +54,7 @@ class ModerationQueueItemResponse(BaseModel):
     video_title: str | None = None
 
     # Joined from ModerationResult — AI justification
-    ai_summary: str | None = None          # content summary + reasoning + policy triggers
+    ai_summary: str | None = None  # content summary + reasoning + policy triggers
     overall_confidence: float | None = None
     violations: list[dict[str, Any]] = []  # each has category, severity, description, confidence
     ai_model: str | None = None

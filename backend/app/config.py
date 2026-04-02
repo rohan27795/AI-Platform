@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
-    PASSWORD_RESET_RATE_LIMIT: int = 3   # max requests per 15-minute window
+    PASSWORD_RESET_RATE_LIMIT: int = 3  # max requests per 15-minute window
     FRONTEND_URL: str = "http://localhost:3000"
 
     # ── AWS ──────────────────────────────────────────────────

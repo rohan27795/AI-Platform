@@ -92,12 +92,8 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.create_index(
-        "ix_notification_prefs_user_id", "notification_preferences", ["user_id"]
-    )
-    op.create_index(
-        "ix_notification_prefs_tenant_id", "notification_preferences", ["tenant_id"]
-    )
+    op.create_index("ix_notification_prefs_user_id", "notification_preferences", ["user_id"])
+    op.create_index("ix_notification_prefs_tenant_id", "notification_preferences", ["tenant_id"])
     # Unique constraint: one preference row per (user, channel, event_type)
     op.create_unique_constraint(
         "uq_notification_prefs_user_channel_event",

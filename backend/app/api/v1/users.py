@@ -10,7 +10,7 @@ DELETE /users/{id}          remove a user (admin only — cannot remove yourself
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 import structlog
@@ -53,6 +53,7 @@ async def change_own_password(
     logger.info("user_changed_own_password", user_id=str(current_user.id))
 
     from app.services.notification_dispatcher import dispatch_async
+
     channels = ["email", "in_app"]
     if current_user.whatsapp_number:
         channels.append("whatsapp")
@@ -102,6 +103,7 @@ async def update_own_profile(
     logger.info("user_updated_own_profile", user_id=str(current_user.id))
 
     from app.services.notification_dispatcher import dispatch_async
+
     await dispatch_async(
         db=db,
         user=current_user,
@@ -187,7 +189,7 @@ async def update_user(
     if body.is_blocked is not None:
         user.is_blocked = body.is_blocked
         if body.is_blocked:
-            user.blocked_at = datetime.now(tz=timezone.utc)
+            user.blocked_at = datetime.now(tz=UTC)
             user.blocked_reason = body.blocked_reason
             # A permanently blocked user is also deactivated
             user.is_active = False

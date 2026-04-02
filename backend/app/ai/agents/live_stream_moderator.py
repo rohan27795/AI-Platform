@@ -44,7 +44,7 @@ from app.config import settings
 logger = structlog.get_logger(__name__)
 
 _MODEL = "gpt-4o"
-_MAX_FRAMES_VISUAL = 5   # keep visual analysis fast for live use
+_MAX_FRAMES_VISUAL = 5  # keep visual analysis fast for live use
 
 _VISUAL_SYSTEM = """\
 You are a real-time content safety moderator for a live video stream.
@@ -143,20 +143,24 @@ class LiveStreamModerator:
         frames_to_check = frames[:_MAX_FRAMES_VISUAL]
         content: list[dict] = []
         for frame_b64 in frames_to_check:
-            content.append({
-                "type": "image_url",
-                "image_url": {
-                    "url": f"data:image/jpeg;base64,{frame_b64}",
-                    "detail": "low",
-                },
-            })
-        content.append({
-            "type": "text",
-            "text": (
-                f"Moderate these {len(frames_to_check)} live stream frame(s) "
-                "for policy violations. Return the JSON object."
-            ),
-        })
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:image/jpeg;base64,{frame_b64}",
+                        "detail": "low",
+                    },
+                }
+            )
+        content.append(
+            {
+                "type": "text",
+                "text": (
+                    f"Moderate these {len(frames_to_check)} live stream frame(s) "
+                    "for policy violations. Return the JSON object."
+                ),
+            }
+        )
 
         try:
             response = await self._client.chat.completions.create(
@@ -176,7 +180,12 @@ class LiveStreamModerator:
             return json.loads(raw)
         except Exception as exc:
             logger.error("live_visual_moderation_error", error=str(exc))
-            return {"violations": [], "overall_safe": True, "content_summary": "", "requires_immediate_action": False}
+            return {
+                "violations": [],
+                "overall_safe": True,
+                "content_summary": "",
+                "requires_immediate_action": False,
+            }
 
     # ── Public API ─────────────────────────────────────────────────────────────
 
@@ -204,8 +213,8 @@ class LiveStreamModerator:
 
         # Run all three analyses in parallel
         visual_task = asyncio.create_task(self._visual_moderation(frames))
-        ocr_task    = asyncio.create_task(run_ocr(frames, max_frames=4, _client=self._client))
-        face_task   = asyncio.create_task(analyze_faces(frames, _client=self._client))
+        ocr_task = asyncio.create_task(run_ocr(frames, max_frames=4, _client=self._client))
+        face_task = asyncio.create_task(analyze_faces(frames, _client=self._client))
 
         visual_data, ocr_result, face_result = await asyncio.gather(
             visual_task, ocr_task, face_task
@@ -220,31 +229,37 @@ class LiveStreamModerator:
 
         # If minor detected in a face analysis, add as a violation
         if face_result.has_minor and not face_result.error:
-            violations.append(LiveViolation(
-                category="minor_detected",
-                severity="high",
-                confidence=0.85,
-                description=f"Minor (person under 18) detected. {face_result.summary}",
-                frame_index=0,
-            ))
+            violations.append(
+                LiveViolation(
+                    category="minor_detected",
+                    severity="high",
+                    confidence=0.85,
+                    description=f"Minor (person under 18) detected. {face_result.summary}",
+                    frame_index=0,
+                )
+            )
 
         # Include transcript-based check: if hate/threat keywords found
         if transcript_hint:
             _HATE_KEYWORDS = {"kill", "murder", "bomb", "terrorist", "n-word"}
             lower_t = transcript_hint.lower()
             if any(kw in lower_t for kw in _HATE_KEYWORDS):
-                violations.append(LiveViolation(
-                    category="speech_violation",
-                    severity="high",
-                    confidence=0.75,
-                    description="Potentially harmful speech detected in audio transcript.",
-                    frame_index=0,
-                ))
+                violations.append(
+                    LiveViolation(
+                        category="speech_violation",
+                        severity="high",
+                        confidence=0.75,
+                        description="Potentially harmful speech detected in audio transcript.",
+                        frame_index=0,
+                    )
+                )
 
         # Compute highest severity
         highest: str | None = None
         for v in violations:
-            if highest is None or _SEVERITY_ORDER.get(v.severity, 0) > _SEVERITY_ORDER.get(highest, 0):
+            if highest is None or _SEVERITY_ORDER.get(v.severity, 0) > _SEVERITY_ORDER.get(
+                highest, 0
+            ):
                 highest = v.severity
 
         overall_safe = len(violations) == 0

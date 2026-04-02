@@ -76,12 +76,15 @@ async def create_api_key(
     Generates a new API key.  The full key is returned exactly once — it is
     not stored and cannot be retrieved again.
     """
-    active_count = await db.scalar(
-        select(func.count()).where(
-            ApiKey.user_id == current_user.id,
-            ApiKey.is_revoked.is_(False),
+    active_count = (
+        await db.scalar(
+            select(func.count()).where(
+                ApiKey.user_id == current_user.id,
+                ApiKey.is_revoked.is_(False),
+            )
         )
-    ) or 0
+        or 0
+    )
 
     if active_count >= _MAX_KEYS_PER_USER:
         raise ValidationError(

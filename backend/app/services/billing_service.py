@@ -86,7 +86,9 @@ async def list_user_payments(
     return list(rows), int(total)
 
 
-async def get_user_payment(db: AsyncSession, user_id: uuid.UUID, payment_id: uuid.UUID) -> BillingPayment | None:
+async def get_user_payment(
+    db: AsyncSession, user_id: uuid.UUID, payment_id: uuid.UUID
+) -> BillingPayment | None:
     return await db.scalar(
         select(BillingPayment).where(
             BillingPayment.id == payment_id,
@@ -177,19 +179,15 @@ async def admin_revenue_summary(db: AsyncSession, period: RevenuePeriod) -> dict
         prev_out = first_half if (first_half or second_half) else None
     else:
         prev_start = _prev_window_start(period, start)
-        current_q = (
-            select(func.coalesce(func.sum(BillingPayment.amount_cents), 0))
-            .where(paid, BillingPayment.paid_at >= start, BillingPayment.paid_at <= now)
+        current_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(
+            paid, BillingPayment.paid_at >= start, BillingPayment.paid_at <= now
         )
         total_current = int(await db.scalar(current_q) or 0)
 
-        prev_q = (
-            select(func.coalesce(func.sum(BillingPayment.amount_cents), 0))
-            .where(
-                paid,
-                BillingPayment.paid_at >= prev_start,
-                BillingPayment.paid_at < start,
-            )
+        prev_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(
+            paid,
+            BillingPayment.paid_at >= prev_start,
+            BillingPayment.paid_at < start,
         )
         total_prev = int(await db.scalar(prev_q) or 0)
 
@@ -203,17 +201,14 @@ async def admin_revenue_summary(db: AsyncSession, period: RevenuePeriod) -> dict
 
     series_granularity: RevenuePeriod = "monthly" if period == "all" else period
     raw_rows = (
-        (
-            await db.execute(
-                select(BillingPayment.paid_at, BillingPayment.amount_cents).where(
-                    paid,
-                    BillingPayment.paid_at >= series_start,
-                    BillingPayment.paid_at <= now,
-                )
+        await db.execute(
+            select(BillingPayment.paid_at, BillingPayment.amount_cents).where(
+                paid,
+                BillingPayment.paid_at >= series_start,
+                BillingPayment.paid_at <= now,
             )
         )
-        .all()
-    )
+    ).all()
     acc: dict[str, int] = defaultdict(int)
     for paid_at, cents in raw_rows:
         key = _payment_bucket_label(paid_at, series_granularity)
@@ -263,10 +258,7 @@ async def list_subscribers_union(
     count_total = await db.scalar(select(func.count()).select_from(unioned)) or 0
 
     page_stmt = (
-        select(unioned)
-        .order_by(unioned.c.created_at.desc())
-        .offset(offset)
-        .limit(page_size)
+        select(unioned).order_by(unioned.c.created_at.desc()).offset(offset).limit(page_size)
     )
     rows = (await db.execute(page_stmt)).mappings().all()
     out: list[dict[str, Any]] = []
@@ -277,7 +269,9 @@ async def list_subscribers_union(
                 "email": r["email"],
                 "name": r["name"],
                 "role": r["role"],
-                "user_id": uid if isinstance(uid, uuid.UUID) else (uuid.UUID(str(uid)) if uid else None),
+                "user_id": uid
+                if isinstance(uid, uuid.UUID)
+                else (uuid.UUID(str(uid)) if uid else None),
                 "source": r["source"],
                 "created_at": r["created_at"],
             }
