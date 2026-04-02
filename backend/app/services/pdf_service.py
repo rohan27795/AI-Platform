@@ -15,36 +15,34 @@ Features:
 from __future__ import annotations
 
 import io
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm, mm
 from reportlab.platypus import (
     HRFlowable,
-    PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
 )
-from reportlab.platypus.flowables import KeepTogether
 
 logger = structlog.get_logger(__name__)
 
 # ── Brand palette ──────────────────────────────────────────────────────────────
-BRAND_PRIMARY = colors.HexColor("#6366F1")   # indigo-500
-BRAND_DARK = colors.HexColor("#1E1B4B")      # indigo-950
-BRAND_ACCENT = colors.HexColor("#10B981")    # emerald-500
-BRAND_WARN = colors.HexColor("#F59E0B")      # amber-500
-BRAND_DANGER = colors.HexColor("#EF4444")    # red-500
-BRAND_LIGHT = colors.HexColor("#EEF2FF")     # indigo-50
-ROW_ALT = colors.HexColor("#F8FAFC")         # slate-50
+BRAND_PRIMARY = colors.HexColor("#6366F1")  # indigo-500
+BRAND_DARK = colors.HexColor("#1E1B4B")  # indigo-950
+BRAND_ACCENT = colors.HexColor("#10B981")  # emerald-500
+BRAND_WARN = colors.HexColor("#F59E0B")  # amber-500
+BRAND_DANGER = colors.HexColor("#EF4444")  # red-500
+BRAND_LIGHT = colors.HexColor("#EEF2FF")  # indigo-50
+ROW_ALT = colors.HexColor("#F8FAFC")  # slate-50
 
 # Severity → colour mapping for visual cues in cells
 _SEVERITY_COLORS = {
@@ -110,7 +108,7 @@ def generate_pdf(
     )
 
     styles = _build_styles()
-    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    generated_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     story: list = []
 
     # ── Header block ──────────────────────────────────────────────────────────
@@ -169,7 +167,6 @@ def generate_pdf(
 
 
 def _build_styles() -> dict[str, ParagraphStyle]:
-    base = getSampleStyleSheet()
     return {
         "brand_title": ParagraphStyle(
             "brand_title",
@@ -242,9 +239,7 @@ def _build_styles() -> dict[str, ParagraphStyle]:
 # ── Section builders ───────────────────────────────────────────────────────────
 
 
-def _build_header(
-    title: str, report_type: str, generated_at: str, styles: dict
-) -> list:
+def _build_header(title: str, report_type: str, generated_at: str, styles: dict) -> list:
     type_label = report_type.replace("_", " ").title()
     # Two-column layout: title left, date right
     header_data = [
@@ -268,7 +263,7 @@ def _build_summary_box(summary: dict[str, Any], styles: dict) -> list:
     stat_items = [
         (k.replace("_", " ").title(), v)
         for k, v in summary.items()
-        if isinstance(v, (int, float)) and not isinstance(v, bool)
+        if isinstance(v, int | float) and not isinstance(v, bool)
     ]
     if not stat_items:
         return []
@@ -276,23 +271,28 @@ def _build_summary_box(summary: dict[str, Any], styles: dict) -> list:
     # Cap at 5 cards to avoid overflow
     stat_items = stat_items[:5]
     header_row = [Paragraph(k, styles["summary_key"]) for k, _ in stat_items]
-    value_row = [Paragraph(f"{v:,.2f}" if isinstance(v, float) else f"{v:,}", styles["summary_val"]) for _, v in stat_items]
+    value_row = [
+        Paragraph(f"{v:,.2f}" if isinstance(v, float) else f"{v:,}", styles["summary_val"])
+        for _, v in stat_items
+    ]
 
     col_w = 100.0 / len(stat_items)
     col_widths = [f"{col_w}%" for _ in stat_items]
 
     tbl = Table([header_row, value_row], colWidths=col_widths)
     tbl.setStyle(
-        TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), BRAND_LIGHT),
-            ("ROUNDEDCORNERS", [4]),
-            ("BOX", (0, 0), (-1, -1), 0.5, BRAND_PRIMARY),
-            ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#C7D2FE")),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-            ("LEFTPADDING", (0, 0), (-1, -1), 6),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-        ])
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), BRAND_LIGHT),
+                ("ROUNDEDCORNERS", [4]),
+                ("BOX", (0, 0), (-1, -1), 0.5, BRAND_PRIMARY),
+                ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#C7D2FE")),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
     )
     return [tbl]
 
@@ -376,9 +376,7 @@ def _make_page_decorator(report_title: str, generated_at: str):
         canvas.setFillColor(colors.HexColor("#64748B"))
         canvas.setFont("Helvetica", 7.5)
         canvas.drawString(15 * mm, 4 * mm, "Confidential — VidShield AI Admin Report")
-        canvas.drawRightString(
-            w - 15 * mm, 4 * mm, f"Page {doc.page}"
-        )
+        canvas.drawRightString(w - 15 * mm, 4 * mm, f"Page {doc.page}")
 
         canvas.restoreState()
 
