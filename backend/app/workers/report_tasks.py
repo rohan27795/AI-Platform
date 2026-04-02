@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from io import BytesIO
+from contextlib import suppress
 
 import structlog
 from celery import shared_task
@@ -53,7 +53,7 @@ def generate_report_pdf_task(self, job_id: str) -> dict:
     except Exception as exc:
         log.error("report_task_error", error=str(exc))
         _fail_job(job_id, str(exc))
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
 
 
 def _run(job_id: str, log) -> dict:
@@ -82,10 +82,8 @@ def _run(job_id: str, log) -> dict:
 
     columns: list[str] | None = None
     if raw_columns:
-        try:
+        with suppress(Exception):
             columns = json.loads(raw_columns)
-        except Exception:
-            pass
 
     log.info("report_task_fetching_data", report_type=report_type.value)
 

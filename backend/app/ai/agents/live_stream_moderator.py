@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from contextlib import suppress
 from typing import Any
 
 import structlog
@@ -214,10 +215,8 @@ class LiveStreamModerator:
         raw_violations = visual_data.get("violations", [])
         violations: list[LiveViolation] = []
         for v in raw_violations:
-            try:
+            with suppress(Exception):
                 violations.append(LiveViolation(**v))
-            except Exception:
-                pass
 
         # If minor detected in a face analysis, add as a violation
         if face_result.has_minor and not face_result.error:
@@ -238,7 +237,7 @@ class LiveStreamModerator:
                     category="speech_violation",
                     severity="high",
                     confidence=0.75,
-                    description=f"Potentially harmful speech detected in audio transcript.",
+                    description="Potentially harmful speech detected in audio transcript.",
                     frame_index=0,
                 ))
 
