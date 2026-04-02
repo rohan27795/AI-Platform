@@ -1,6 +1,7 @@
 import enum
 import uuid
-from sqlalchemy import Enum, Float, ForeignKey, Integer, JSON, String, Text
+
+from sqlalchemy import JSON, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
