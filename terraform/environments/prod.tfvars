@@ -3,15 +3,15 @@
 # Multi-AZ RDS, two NAT gateways, deletion protection, sensitive alarms.
 # terraform apply -var-file=environments/prod.tfvars
 
-project     = "vidshield"
-environment = "prod"
-aws_region  = "us-east-1"
-# aws_account_id = "<your-account-id>"   # set via TF_VAR_aws_account_id env var
+project        = "vidshieldai"
+environment    = "prod"
+aws_region     = "us-east-1"
+aws_account_id = "602498848126"
 
-availability_zones   = ["us-east-1a", "us-east-1b"]
+availability_zones   = ["us-east-1a", "us-east-1b", "us-east-1c"]
 vpc_cidr             = "10.2.0.0/16"
-public_subnet_cidrs  = ["10.2.1.0/24", "10.2.2.0/24"]
-private_subnet_cidrs = ["10.2.11.0/24", "10.2.12.0/24"]
+public_subnet_cidrs  = ["10.2.1.0/24", "10.2.2.0/24", "10.2.3.0/24"]
+private_subnet_cidrs = ["10.2.11.0/24", "10.2.12.0/24", "10.2.13.0/24"]
 single_nat_gateway   = false # one NAT GW per AZ for high availability
 
 # ECS sizing — production scale
@@ -43,13 +43,17 @@ s3_force_destroy = false
 
 # CloudFront — global CDN, custom domain with ACM cert
 cloudfront_price_class = "PriceClass_All"
-# certificate_arn = "arn:aws:acm:us-east-1:<account>:certificate/<cert-id>"
-# domain_aliases  = ["app.vidshield.ai", "www.vidshield.ai"]
-cors_origins = "[\"https://app.vidshield.ai\"]"
+# certificate_arn = "arn:aws:acm:us-east-1:602498848126:certificate/<cert-id>"
+domain_aliases = ["orionvexa.ca", "www.orionvexa.ca"]
+cors_origins   = "[\"https://orionvexa.ca\",\"https://www.orionvexa.ca\",\"https://*.orionvexa.ca\"]"
+
+# ECR images
+ecr_backend_image  = "602498848126.dkr.ecr.us-east-1.amazonaws.com/vidshieldai-backend-prod:latest"
+ecr_frontend_image = "602498848126.dkr.ecr.us-east-1.amazonaws.com/vidshieldai-frontend-prod:latest"
 
 # Monitoring — tight thresholds for production SLA
 api_5xx_threshold = 5
-# alarm_email = "oncall@vidshield.ai"
+alarm_email       = "anu.sasidharan@orionvexa.ca"
 
 tags = {
   CostCenter  = "engineering"
