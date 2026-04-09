@@ -14,6 +14,7 @@ Worker startup:
 
 from __future__ import annotations
 
+import ssl
 from collections.abc import Generator
 from contextlib import contextmanager
 
@@ -50,10 +51,17 @@ def sync_session() -> Generator[Session, None, None]:
 
 celery_app = Celery("vidshield")
 
+# ElastiCache uses TLS (rediss://) — disable cert verification (Amazon CA not in
+# container trust store). For plain redis:// no SSL options are needed.
+_use_tls = settings.CELERY_BROKER_URL.startswith("rediss://")
+_ssl_opts: dict = {"ssl_cert_reqs": ssl.CERT_NONE} if _use_tls else {}
+
 celery_app.conf.update(
     # Broker & backend
     broker_url=settings.CELERY_BROKER_URL,
     result_backend=settings.CELERY_RESULT_BACKEND,
+    broker_use_ssl=_ssl_opts or None,
+    redis_backend_use_ssl=_ssl_opts or None,
     # Serialisation
     task_serializer="json",
     result_serializer="json",
