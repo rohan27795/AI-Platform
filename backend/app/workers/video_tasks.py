@@ -60,7 +60,9 @@ def _s3_client():
     )
 
 
-def _set_video_status(video_id: str, status: VideoStatus, error: str | None = None) -> None:
+def _set_video_status(
+    video_id: str, status: VideoStatus, error: str | None = None
+) -> None:
     """Update the video row status in the database."""
     with sync_session() as db:
         video = db.get(Video, uuid.UUID(video_id))
@@ -206,7 +208,9 @@ def generate_thumbnail_task(self, video_id: str, s3_key: str) -> str | None:
         proc = subprocess.run(cmd, capture_output=True, timeout=60, check=False)
         if proc.returncode != 0:
             err = proc.stderr.decode("utf-8", errors="replace")
-            logger.warning("generate_thumbnail_ffmpeg_failed", video_id=video_id, error=err)
+            logger.warning(
+                "generate_thumbnail_ffmpeg_failed", video_id=video_id, error=err
+            )
             return None
 
         thumb_key = f"thumbnails/{video_id}.jpg"
@@ -219,7 +223,9 @@ def generate_thumbnail_task(self, video_id: str, s3_key: str) -> str | None:
                 video.thumbnail_s3_key = thumb_key
                 video.updated_at = datetime.now(UTC)
 
-        logger.info("generate_thumbnail_task_done", video_id=video_id, thumb_key=thumb_key)
+        logger.info(
+            "generate_thumbnail_task_done", video_id=video_id, thumb_key=thumb_key
+        )
         return thumb_key
 
     except Exception as exc:
@@ -269,7 +275,9 @@ def run_analysis_pipeline_task(
             )
         )
     except Exception as exc:
-        logger.error("run_analysis_pipeline_task_error", video_id=video_id, error=str(exc))
+        logger.error(
+            "run_analysis_pipeline_task_error", video_id=video_id, error=str(exc)
+        )
         _set_video_status(video_id, VideoStatus.FAILED, error=str(exc))
         raise self.retry(exc=exc) from exc
 
@@ -283,7 +291,9 @@ def run_analysis_pipeline_task(
         "escalated": ModerationStatus.REJECTED,  # certain enough violation → auto-reject
         "needs_review": ModerationStatus.FLAGGED,  # uncertain → auto-flag, not blocked
     }
-    mod_status = _DECISION_TO_STATUS.get(report.decision.value, ModerationStatus.FLAGGED)
+    mod_status = _DECISION_TO_STATUS.get(
+        report.decision.value, ModerationStatus.FLAGGED
+    )
 
     with sync_session() as db:
         existing = (
@@ -298,7 +308,9 @@ def run_analysis_pipeline_task(
         if report.reasoning:
             justification_parts.append(f"AI Reasoning: {report.reasoning}")
         if report.policy_triggers:
-            justification_parts.append(f"Policy Triggers: {', '.join(report.policy_triggers)}")
+            justification_parts.append(
+                f"Policy Triggers: {', '.join(report.policy_triggers)}"
+            )
         full_summary = "\n\n".join(justification_parts)
 
         # Violations include per-finding descriptions from the AI
@@ -368,9 +380,7 @@ def run_analysis_pipeline_task(
     priority = (
         2
         if mod_status == ModerationStatus.REJECTED
-        else 1
-        if mod_status == ModerationStatus.FLAGGED
-        else 0
+        else 1 if mod_status == ModerationStatus.FLAGGED else 0
     )
     record_moderation_decision_task.delay(
         video_id=video_id,
@@ -488,7 +498,9 @@ def process_url_video_task(
     """
     import yt_dlp
 
-    logger.info("process_url_video_task_start", video_id=video_id, source_url=source_url)
+    logger.info(
+        "process_url_video_task_start", video_id=video_id, source_url=source_url
+    )
     _set_video_status(video_id, VideoStatus.PROCESSING)
 
     tmp_video_path: str | None = None
@@ -538,7 +550,9 @@ def process_url_video_task(
                     s3_key,
                     ExtraArgs={"ContentType": "video/mp4"},
                 )
-            logger.info("process_url_video_s3_upload_done", video_id=video_id, s3_key=s3_key)
+            logger.info(
+                "process_url_video_s3_upload_done", video_id=video_id, s3_key=s3_key
+            )
 
             # Upload thumbnail — prefer platform thumbnail, fall back to FFmpeg
             thumb_key: str | None = None
@@ -577,7 +591,9 @@ def process_url_video_task(
                 proc = subprocess.run(cmd, capture_output=True, timeout=60, check=False)
                 if proc.returncode == 0:
                     thumb_key = f"thumbnails/{video_id}.jpg"
-                    _s3_client().upload_file(tmp_thumb_path, settings.S3_BUCKET_NAME, thumb_key)
+                    _s3_client().upload_file(
+                        tmp_thumb_path, settings.S3_BUCKET_NAME, thumb_key
+                    )
 
             # Persist metadata on the Video record
             with sync_session() as db:
@@ -666,7 +682,9 @@ def process_video(
         try:
             generate_thumbnail_task(video_id, s3_key)
         except Exception as exc:
-            logger.warning("process_video_thumbnail_failed", video_id=video_id, error=str(exc))
+            logger.warning(
+                "process_video_thumbnail_failed", video_id=video_id, error=str(exc)
+            )
 
         # Step 4 — full AI analysis
         result = run_analysis_pipeline_task(

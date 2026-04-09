@@ -19,7 +19,10 @@ def _mock_llm(payload: dict) -> MagicMock:
 @pytest.mark.asyncio
 async def test_insight_happy_path():
     payload = {
-        "key_insights": ["Cooking techniques demonstrated", "Professional kitchen setting"],
+        "key_insights": [
+            "Cooking techniques demonstrated",
+            "Professional kitchen setting",
+        ],
         "content_themes": ["culinary arts", "food preparation"],
         "risk_signals": [],
         "audience_suitability": "general",

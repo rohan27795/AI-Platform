@@ -12,7 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser
 from app.core.exceptions import NotFoundError
 from app.dependencies import get_db
-from app.schemas.billing import PaymentItemResponse, PaymentListResponse, SubscriptionResponse
+from app.schemas.billing import (
+    PaymentItemResponse,
+    PaymentListResponse,
+    SubscriptionResponse,
+)
 from app.services.billing_service import (
     build_invoice_html,
     get_subscription_view,

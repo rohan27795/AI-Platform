@@ -87,7 +87,8 @@ class ModerationService:
 
         result = await self._db.execute(
             base_query.order_by(
-                ModerationQueueItem.priority.desc(), ModerationQueueItem.created_at.asc()
+                ModerationQueueItem.priority.desc(),
+                ModerationQueueItem.created_at.asc(),
             )
             .offset((page - 1) * page_size)
             .limit(page_size)

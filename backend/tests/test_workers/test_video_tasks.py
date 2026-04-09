@@ -72,10 +72,18 @@ class TestTranscribeAudioTask:
     @patch("app.workers.video_tasks.asyncio.run")
     @patch("app.workers.video_tasks.os.path.exists", return_value=True)
     @patch("app.workers.video_tasks.os.unlink")
-    @patch("app.workers.video_tasks.tempfile.mkstemp", return_value=(0, "/tmp/fake.mp4"))
+    @patch(
+        "app.workers.video_tasks.tempfile.mkstemp", return_value=(0, "/tmp/fake.mp4")
+    )
     @patch("app.workers.video_tasks.os.close")
     def test_happy_path(
-        self, mock_close, mock_mkstemp, mock_unlink, mock_exists, mock_run, mock_s3_client
+        self,
+        mock_close,
+        mock_mkstemp,
+        mock_unlink,
+        mock_exists,
+        mock_run,
+        mock_s3_client,
     ):
         transcript_result = MagicMock()
         transcript_result.text = "Hello world."
@@ -96,10 +104,14 @@ class TestTranscribeAudioTask:
         assert result["error"] is None
 
     @patch("app.workers.video_tasks._s3_client")
-    @patch("app.workers.video_tasks.tempfile.mkstemp", return_value=(0, "/tmp/fake.mp4"))
+    @patch(
+        "app.workers.video_tasks.tempfile.mkstemp", return_value=(0, "/tmp/fake.mp4")
+    )
     @patch("app.workers.video_tasks.os.close")
     @patch("app.workers.video_tasks.os.path.exists", return_value=False)
-    def test_s3_failure_triggers_retry(self, mock_exists, mock_close, mock_mkstemp, mock_s3_client):
+    def test_s3_failure_triggers_retry(
+        self, mock_exists, mock_close, mock_mkstemp, mock_s3_client
+    ):
         mock_s3 = MagicMock()
         mock_s3.download_file.side_effect = Exception("S3 connection refused")
         mock_s3_client.return_value = mock_s3
@@ -160,7 +172,13 @@ class TestGenerateThumbnailTask:
     @patch("app.workers.video_tasks.os.path.exists", return_value=True)
     @patch("app.workers.video_tasks.os.unlink")
     def test_ffmpeg_failure_returns_none(
-        self, mock_unlink, mock_exists, mock_close, mock_mkstemp, mock_subprocess, mock_s3_client
+        self,
+        mock_unlink,
+        mock_exists,
+        mock_close,
+        mock_mkstemp,
+        mock_subprocess,
+        mock_s3_client,
     ):
         mock_subprocess.return_value = MagicMock(returncode=1, stderr=b"error")
         mock_s3 = MagicMock()
@@ -224,7 +242,9 @@ class TestRunAnalysisPipelineTask:
 
         run_analysis_pipeline_task(_VIDEO_ID, _S3_KEY)
 
-        assert mock_db.add.call_count == 1  # Only AnalyticsEvent (existing result updated in-place)
+        assert (
+            mock_db.add.call_count == 1
+        )  # Only AnalyticsEvent (existing result updated in-place)
         assert existing.status is not None
 
     @patch("app.workers.video_tasks._set_video_status")
@@ -235,7 +255,9 @@ class TestRunAnalysisPipelineTask:
         from app.workers.video_tasks import run_analysis_pipeline_task
 
         with pytest.raises(Exception):  # noqa: B017 — retry wraps varied error types
-            run_analysis_pipeline_task.apply(args=[_VIDEO_ID, _S3_KEY]).get(propagate=True)
+            run_analysis_pipeline_task.apply(args=[_VIDEO_ID, _S3_KEY]).get(
+                propagate=True
+            )
 
         mock_set_status.assert_called()
 
@@ -295,8 +317,18 @@ class TestProcessVideo:
         mock_thumbnail,
         mock_pipeline,
     ):
-        mock_frames.return_value = {"frames": [], "timestamps": [], "fps": 25.0, "duration": 5.0}
-        mock_transcribe.return_value = {"text": "", "segments": [], "language": "en", "error": None}
+        mock_frames.return_value = {
+            "frames": [],
+            "timestamps": [],
+            "fps": 25.0,
+            "duration": 5.0,
+        }
+        mock_transcribe.return_value = {
+            "text": "",
+            "segments": [],
+            "language": "en",
+            "error": None,
+        }
         mock_thumbnail.side_effect = Exception("S3 upload failed")
         mock_pipeline.return_value = {"decision": "approved", "confidence": 0.8}
 

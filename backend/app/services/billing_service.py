@@ -9,7 +9,17 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import structlog
-from sqlalchemy import String, Uuid, cast, exists, func, literal, null, select, union_all
+from sqlalchemy import (
+    String,
+    Uuid,
+    cast,
+    exists,
+    func,
+    literal,
+    null,
+    select,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ValidationError
@@ -32,7 +42,9 @@ async def record_newsletter_signup(db: AsyncSession, email: str) -> tuple[bool, 
     if not _EMAIL_RE.match(normalized):
         raise ValidationError("Enter a valid email address.")
 
-    existing = await db.scalar(select(NewsletterSignup).where(NewsletterSignup.email == normalized))
+    existing = await db.scalar(
+        select(NewsletterSignup).where(NewsletterSignup.email == normalized)
+    )
     if existing:
         return False, "You're already subscribed — thanks!"
 
@@ -42,8 +54,12 @@ async def record_newsletter_signup(db: AsyncSession, email: str) -> tuple[bool, 
     return True, "Thanks — you're on the list."
 
 
-async def ensure_default_subscription(db: AsyncSession, user_id: uuid.UUID) -> UserSubscription:
-    row = await db.scalar(select(UserSubscription).where(UserSubscription.user_id == user_id))
+async def ensure_default_subscription(
+    db: AsyncSession, user_id: uuid.UUID
+) -> UserSubscription:
+    row = await db.scalar(
+        select(UserSubscription).where(UserSubscription.user_id == user_id)
+    )
     if row:
         return row
     sub = UserSubscription(
@@ -143,7 +159,9 @@ def _prev_window_start(period: RevenuePeriod, current_start: datetime) -> dateti
     return now - timedelta(days=730)
 
 
-async def admin_revenue_summary(db: AsyncSession, period: RevenuePeriod) -> dict[str, Any]:
+async def admin_revenue_summary(
+    db: AsyncSession, period: RevenuePeriod
+) -> dict[str, Any]:
     """Paid payments only; series buckets computed in Python for SQLite + PostgreSQL."""
     start = _bucket_start(period)
     now = _utc_now()
@@ -151,7 +169,9 @@ async def admin_revenue_summary(db: AsyncSession, period: RevenuePeriod) -> dict
     paid = BillingPayment.status == PaymentStatus.PAID.value
 
     if period == "all":
-        current_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(paid)
+        current_q = select(
+            func.coalesce(func.sum(BillingPayment.amount_cents), 0)
+        ).where(paid)
         total_current = int(await db.scalar(current_q) or 0)
         mid = now - timedelta(days=365)
         first_half = int(
@@ -179,9 +199,9 @@ async def admin_revenue_summary(db: AsyncSession, period: RevenuePeriod) -> dict
         prev_out = first_half if (first_half or second_half) else None
     else:
         prev_start = _prev_window_start(period, start)
-        current_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(
-            paid, BillingPayment.paid_at >= start, BillingPayment.paid_at <= now
-        )
+        current_q = select(
+            func.coalesce(func.sum(BillingPayment.amount_cents), 0)
+        ).where(paid, BillingPayment.paid_at >= start, BillingPayment.paid_at <= now)
         total_current = int(await db.scalar(current_q) or 0)
 
         prev_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(
@@ -258,7 +278,10 @@ async def list_subscribers_union(
     count_total = await db.scalar(select(func.count()).select_from(unioned)) or 0
 
     page_stmt = (
-        select(unioned).order_by(unioned.c.created_at.desc()).offset(offset).limit(page_size)
+        select(unioned)
+        .order_by(unioned.c.created_at.desc())
+        .offset(offset)
+        .limit(page_size)
     )
     rows = (await db.execute(page_stmt)).mappings().all()
     out: list[dict[str, Any]] = []
@@ -269,9 +292,11 @@ async def list_subscribers_union(
                 "email": r["email"],
                 "name": r["name"],
                 "role": r["role"],
-                "user_id": uid
-                if isinstance(uid, uuid.UUID)
-                else (uuid.UUID(str(uid)) if uid else None),
+                "user_id": (
+                    uid
+                    if isinstance(uid, uuid.UUID)
+                    else (uuid.UUID(str(uid)) if uid else None)
+                ),
                 "source": r["source"],
                 "created_at": r["created_at"],
             }

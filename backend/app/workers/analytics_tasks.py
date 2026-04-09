@@ -65,7 +65,9 @@ def aggregate_daily_stats_task(
 
     try:
         with sync_session() as db:
-            base = db.query(AnalyticsEvent).filter(AnalyticsEvent.event_date == target_date)
+            base = db.query(AnalyticsEvent).filter(
+                AnalyticsEvent.event_date == target_date
+            )
             if tenant_id:
                 base = base.filter(AnalyticsEvent.tenant_id == tenant_id)
 
@@ -150,7 +152,9 @@ def compute_policy_effectiveness_task(
                 ModerationStatus.FLAGGED,
             ):
                 counts[status.value] = (
-                    db.query(ModerationResult).filter(ModerationResult.status == status).count()
+                    db.query(ModerationResult)
+                    .filter(ModerationResult.status == status)
+                    .count()
                 )
 
         approved = counts.get("approved", 0)
@@ -170,7 +174,9 @@ def compute_policy_effectiveness_task(
         return result
 
     except Exception as exc:
-        logger.error("compute_policy_effectiveness_error", policy_id=policy_id, error=str(exc))
+        logger.error(
+            "compute_policy_effectiveness_error", policy_id=policy_id, error=str(exc)
+        )
         raise self.retry(exc=exc) from exc
 
 
@@ -227,12 +233,18 @@ def flush_analytics_events_task(self) -> dict[str, Any]:
                         tenant_id=data.get("tenant_id"),
                         category=data.get("category"),
                         confidence=data.get("confidence"),
-                        extra=json.dumps(data.get("extra")) if data.get("extra") else None,
-                        event_date=data.get("event_date", datetime.now(UTC).date().isoformat()),
+                        extra=(
+                            json.dumps(data.get("extra")) if data.get("extra") else None
+                        ),
+                        event_date=data.get(
+                            "event_date", datetime.now(UTC).date().isoformat()
+                        ),
                     )
                 )
             except Exception as parse_exc:
-                logger.warning("flush_analytics_parse_error", error=str(parse_exc), raw=raw)
+                logger.warning(
+                    "flush_analytics_parse_error", error=str(parse_exc), raw=raw
+                )
                 errors += 1
 
         if events_to_insert:

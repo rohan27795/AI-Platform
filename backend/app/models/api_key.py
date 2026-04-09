@@ -22,10 +22,14 @@ class ApiKey(Base, UUIDMixin, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     # SHA-256 hex digest of the raw key — never stored in plaintext
-    key_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    key_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False, index=True
+    )
     # Displayable masked form, e.g. "sk_live_abc1••••••••1234"
     masked: Mapped[str] = mapped_column(String(80), nullable=False)
-    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     request_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

@@ -67,10 +67,13 @@ async def client(db_session, redis_client):
     # Patch the module-level Redis singleton used by RateLimitMiddleware so that
     # rate limit counters are isolated per test (fresh fakeredis instance each time).
     import app.dependencies as _deps
+
     _original_redis = _deps._redis
     _deps._redis = redis_client
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         yield ac
 
     app.dependency_overrides.clear()
@@ -88,11 +91,17 @@ async def admin_token(client: AsyncClient, db_session: AsyncSession) -> str:
 
     resp = await client.post(
         "/api/v1/auth/register",
-        json={"name": "Test Admin", "email": "testadmin@vidshield.ai", "password": "adminpass123"},
+        json={
+            "name": "Test Admin",
+            "email": "testadmin@vidshield.ai",
+            "password": "adminpass123",
+        },
     )
     user_id = uuid.UUID(resp.json()["data"]["user"]["id"])
 
-    await db_session.execute(update(User).where(User.id == user_id).values(role=UserRole.ADMIN))
+    await db_session.execute(
+        update(User).where(User.id == user_id).values(role=UserRole.ADMIN)
+    )
     await db_session.commit()
 
     # Re-login to get a token (role is read from DB on each request so same token works,

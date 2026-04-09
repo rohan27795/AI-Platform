@@ -20,7 +20,9 @@ def _fake_query_response(matches: list[dict]) -> dict:
     return {"matches": matches}
 
 
-def _mock_index(query_response: dict | None = None, query_side_effect=None) -> MagicMock:
+def _mock_index(
+    query_response: dict | None = None, query_side_effect=None
+) -> MagicMock:
     idx = MagicMock()
     idx.query = MagicMock(
         return_value=query_response or {"matches": []},
@@ -38,7 +40,11 @@ _EMBEDDING = [0.1, 0.2, 0.3]
 
 def test_query_similar_happy_path():
     matches = [
-        {"id": "v1", "score": 0.95, "metadata": {"video_id": "abc", "category": "violence"}},
+        {
+            "id": "v1",
+            "score": 0.95,
+            "metadata": {"video_id": "abc", "category": "violence"},
+        },
         {"id": "v2", "score": 0.87, "metadata": {"video_id": "def"}},
     ]
     index = _mock_index(query_response=_fake_query_response(matches))
@@ -120,7 +126,9 @@ def test_upsert_vectors_happy_path():
 
 def test_upsert_vectors_custom_namespace():
     index = _mock_index()
-    upsert_vectors([{"id": "v1", "values": _EMBEDDING}], namespace="reference", _index=index)
+    upsert_vectors(
+        [{"id": "v1", "values": _EMBEDDING}], namespace="reference", _index=index
+    )
     call_kwargs = index.upsert.call_args.kwargs
     assert call_kwargs["namespace"] == "reference"
 

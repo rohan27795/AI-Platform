@@ -153,7 +153,10 @@ async def test_workflow_chain_failure_returns_safe_fallback():
     assert result.escalated is True
     assert result.recommended_action == "escalate_to_human"
     # Decision is ESCALATED (overridden by escalate_node) — safe default
-    assert result.decision in (ModerationDecision.ESCALATED, ModerationDecision.NEEDS_REVIEW)
+    assert result.decision in (
+        ModerationDecision.ESCALATED,
+        ModerationDecision.NEEDS_REVIEW,
+    )
 
 
 @pytest.mark.asyncio

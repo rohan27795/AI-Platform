@@ -47,7 +47,9 @@ async def seed() -> None:
 
     async with session_factory() as session:
         for data in SEED_USERS:
-            existing = await session.execute(select(User).where(User.email == data["email"]))
+            existing = await session.execute(
+                select(User).where(User.email == data["email"])
+            )
             if existing.scalar_one_or_none():
                 print(f"  [skip]   {data['email']} already exists")
                 continue

@@ -159,9 +159,7 @@ def purge_stale_jobs_task(
             )
             for video in stale_videos:
                 video.status = VideoStatus.FAILED
-                video.error_message = (
-                    f"Processing timed out after {stale_hours}h — marked failed by cleanup task."
-                )
+                video.error_message = f"Processing timed out after {stale_hours}h — marked failed by cleanup task."
                 video.updated_at = datetime.now(UTC)
                 marked_failed += 1
 
@@ -197,7 +195,9 @@ def prune_old_analytics_events_task(
     """
     logger.info("prune_old_analytics_events_start", retention_days=retention_days)
 
-    cutoff_date = (datetime.now(UTC) - timedelta(days=retention_days)).date().isoformat()
+    cutoff_date = (
+        (datetime.now(UTC) - timedelta(days=retention_days)).date().isoformat()
+    )
     deleted = 0
 
     try:
@@ -212,7 +212,9 @@ def prune_old_analytics_events_task(
         logger.error("prune_old_analytics_events_error", error=str(exc))
         raise self.retry(exc=exc) from exc
 
-    logger.info("prune_old_analytics_events_done", deleted=deleted, cutoff_date=cutoff_date)
+    logger.info(
+        "prune_old_analytics_events_done", deleted=deleted, cutoff_date=cutoff_date
+    )
     return {"deleted": deleted}
 
 

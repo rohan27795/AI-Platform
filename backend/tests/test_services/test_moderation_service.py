@@ -75,7 +75,9 @@ class TestGetResult:
         moderation = _make_moderation()
         db = _make_db(moderation=moderation)
 
-        with patch("app.services.moderation_service.ModerationResultResponse") as MockResp:
+        with patch(
+            "app.services.moderation_service.ModerationResultResponse"
+        ) as MockResp:
             MockResp.model_validate.return_value = MagicMock(id=moderation.id)
             service = ModerationService(db=db)
             await service.get_result(_VIDEO_ID)
@@ -108,7 +110,9 @@ class TestSubmitReview:
         body.action = ReviewAction.APPROVE
         body.notes = "Looks fine."
 
-        with patch("app.services.moderation_service.ModerationResultResponse") as MockResp:
+        with patch(
+            "app.services.moderation_service.ModerationResultResponse"
+        ) as MockResp:
             MockResp.model_validate.return_value = MagicMock()
             service = ModerationService(db=db)
             await service.submit_review(_MOD_ID, _REVIEWER_ID, body)
@@ -147,7 +151,9 @@ class TestOverrideDecision:
         body = MagicMock(spec=OverrideRequest)
         body.decision = "approved"
 
-        with patch("app.services.moderation_service.ModerationResultResponse") as MockResp:
+        with patch(
+            "app.services.moderation_service.ModerationResultResponse"
+        ) as MockResp:
             MockResp.model_validate.return_value = MagicMock()
             service = ModerationService(db=db)
             await service.override_decision(_MOD_ID, _ADMIN_ID, body)

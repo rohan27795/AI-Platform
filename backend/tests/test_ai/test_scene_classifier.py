@@ -83,7 +83,9 @@ async def test_classifies_multiple_frames(agent, mock_openai_response):
 @pytest.mark.asyncio
 async def test_api_error_adds_to_errors(agent):
     mock_client = MagicMock()
-    mock_client.chat.completions.create = AsyncMock(side_effect=Exception("API unavailable"))
+    mock_client.chat.completions.create = AsyncMock(
+        side_effect=Exception("API unavailable")
+    )
     agent._client = mock_client
     result = await agent.run(
         {

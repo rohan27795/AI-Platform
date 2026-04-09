@@ -48,7 +48,9 @@ class StorageService:
             region_name=region,
             aws_access_key_id=access_key or None,
             aws_secret_access_key=secret_key or None,
-            config=Config(signature_version="s3v4"),  # SigV2 is deprecated; SigV4 required for CORS
+            config=Config(
+                signature_version="s3v4"
+            ),  # SigV2 is deprecated; SigV4 required for CORS
         )
 
     # ── Presigned URLs ─────────────────────────────────────────────────────────

@@ -73,7 +73,9 @@ class StreamService:
         if active_only:
             q = q.where(LiveStream.status == StreamStatus.ACTIVE)
 
-        total_result = await self._db.execute(select(func.count()).select_from(q.subquery()))
+        total_result = await self._db.execute(
+            select(func.count()).select_from(q.subquery())
+        )
         total = total_result.scalar_one()
 
         result = await self._db.execute(q.order_by(LiveStream.created_at.desc()))
@@ -104,7 +106,9 @@ class StreamService:
             StreamResponse with the ingest URL and stream key.
         """
         stream_id = uuid.uuid4()
-        ingest_url = f"rtmp://{settings.AWS_REGION}.ingest.vidshield.ai/live/{stream_id}"
+        ingest_url = (
+            f"rtmp://{settings.AWS_REGION}.ingest.vidshield.ai/live/{stream_id}"
+        )
 
         stream = LiveStream(
             id=stream_id,
@@ -129,7 +133,9 @@ class StreamService:
         Raises:
             NotFoundError: If the stream doesn't exist.
         """
-        result = await self._db.execute(select(LiveStream).where(LiveStream.id == stream_id))
+        result = await self._db.execute(
+            select(LiveStream).where(LiveStream.id == stream_id)
+        )
         stream = result.scalar_one_or_none()
         if not stream:
             raise NotFoundError("LiveStream", str(stream_id))
@@ -145,7 +151,9 @@ class StreamService:
         Raises:
             NotFoundError: If the stream doesn't exist.
         """
-        result = await self._db.execute(select(LiveStream).where(LiveStream.id == stream_id))
+        result = await self._db.execute(
+            select(LiveStream).where(LiveStream.id == stream_id)
+        )
         stream = result.scalar_one_or_none()
         if not stream:
             raise NotFoundError("LiveStream", str(stream_id))
@@ -153,7 +161,9 @@ class StreamService:
         stream.status = StreamStatus.STOPPED
         stream.stopped_at = datetime.now(UTC).isoformat()
 
-        await self.broadcast_event(stream_id, "stream.stopped", {"stream_id": str(stream_id)})
+        await self.broadcast_event(
+            stream_id, "stream.stopped", {"stream_id": str(stream_id)}
+        )
         logger.info("stream_stopped", stream_id=str(stream_id))
 
     # ── Broadcast ──────────────────────────────────────────────────────────────

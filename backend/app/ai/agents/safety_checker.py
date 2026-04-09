@@ -53,7 +53,9 @@ class SafetyCheckerAgent(BaseAgent):
         # Check for hard-stop categories before calling LLM
         hard_stop = self._check_hard_stops(scene_classifications, policy_rules)
         if hard_stop:
-            logger.warning("safety_checker_hard_stop", video_id=video_id, reason=hard_stop)
+            logger.warning(
+                "safety_checker_hard_stop", video_id=video_id, reason=hard_stop
+            )
             result = SafetyResult(
                 decision=ModerationDecision.REJECTED,
                 overall_severity=ViolationSeverity.CRITICAL,
@@ -104,7 +106,9 @@ class SafetyCheckerAgent(BaseAgent):
         categories = [s.get("category", "safe") for s in scenes]
         return dict(Counter(categories))
 
-    def _check_hard_stops(self, scenes: list[dict], policy_rules: list[dict]) -> str | None:
+    def _check_hard_stops(
+        self, scenes: list[dict], policy_rules: list[dict]
+    ) -> str | None:
         """Return a reason string if content triggers a hard-stop rule, else None."""
         hard_stop_categories = {
             SceneCategory.NUDITY.value,
@@ -133,9 +137,11 @@ class SafetyCheckerAgent(BaseAgent):
         policy_rules: list[dict],
     ) -> SafetyResult:
         user_prompt = SAFETY_CHECK_USER.format(
-            policy_rules=json.dumps(policy_rules, indent=2)
-            if policy_rules
-            else "Default platform policies apply.",
+            policy_rules=(
+                json.dumps(policy_rules, indent=2)
+                if policy_rules
+                else "Default platform policies apply."
+            ),
             content_summary=content_analysis.get("summary", "(no summary)"),
             transcript_excerpt=transcript[:1000] if transcript else "(no transcript)",
             frame_count=sum(scene_summary.values()),

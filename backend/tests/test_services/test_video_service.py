@@ -104,7 +104,10 @@ class TestCreateVideo:
         with (
             patch("app.services.video_service.Video", return_value=video),
             patch("app.workers.video_tasks.process_video") as mock_task,
-            patch("app.services.video_service._build_video_response", return_value=MagicMock()),
+            patch(
+                "app.services.video_service._build_video_response",
+                return_value=MagicMock(),
+            ),
         ):
             mock_task.delay = MagicMock()
             service = VideoService(db=db, storage=storage)
@@ -155,7 +158,9 @@ class TestGetVideo:
         db = _make_db(video=video)
         storage = _make_storage()
 
-        with patch("app.services.video_service._build_video_response", return_value=MagicMock()):
+        with patch(
+            "app.services.video_service._build_video_response", return_value=MagicMock()
+        ):
             service = VideoService(db=db, storage=storage)
             with pytest.raises(ForbiddenError):
                 await service.get_video(_VID_ID, _OWNER_ID)
@@ -202,7 +207,9 @@ class TestDeleteVideo:
         db = _make_db(video=video)
         storage = _make_storage()
 
-        with patch("app.workers.cleanup_tasks.cleanup_temp_frames_task") as mock_cleanup:
+        with patch(
+            "app.workers.cleanup_tasks.cleanup_temp_frames_task"
+        ) as mock_cleanup:
             mock_cleanup.delay = MagicMock()
             service = VideoService(db=db, storage=storage)
             await service.delete_video(_VID_ID, _OWNER_ID)

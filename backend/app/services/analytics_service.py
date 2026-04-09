@@ -69,7 +69,9 @@ class AnalyticsService:
         processed_count = (
             await self._db.scalar(
                 select(func.count()).select_from(
-                    base.where(AnalyticsEvent.event_type == EventType.VIDEO_PROCESSED).subquery()
+                    base.where(
+                        AnalyticsEvent.event_type == EventType.VIDEO_PROCESSED
+                    ).subquery()
                 )
             )
             or 0
@@ -78,7 +80,9 @@ class AnalyticsService:
         violations_count = (
             await self._db.scalar(
                 select(func.count()).select_from(
-                    base.where(AnalyticsEvent.event_type == EventType.VIOLATION_DETECTED).subquery()
+                    base.where(
+                        AnalyticsEvent.event_type == EventType.VIOLATION_DETECTED
+                    ).subquery()
                 )
             )
             or 0
@@ -96,7 +100,8 @@ class AnalyticsService:
             .limit(5)
         )
         top_categories = [
-            {"category": row.category or "unknown", "count": row.cnt} for row in cat_result
+            {"category": row.category or "unknown", "count": row.cnt}
+            for row in cat_result
         ]
 
         summary = AnalyticsSummary(
@@ -155,7 +160,9 @@ class AnalyticsService:
             .group_by(AnalyticsEvent.event_date)
             .order_by(AnalyticsEvent.event_date)
         )
-        time_series = [ViolationDataPoint(date=row.event_date, count=row.cnt) for row in ts_result]
+        time_series = [
+            ViolationDataPoint(date=row.event_date, count=row.cnt) for row in ts_result
+        ]
 
         cat_result = await self._db.execute(
             select(AnalyticsEvent.category, func.count().label("cnt"))

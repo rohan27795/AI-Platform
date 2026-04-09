@@ -146,9 +146,13 @@ async def run_moderation_chain(
         temperature=0.1,  # low temperature for more deterministic decisions
     )
 
-    violations_str = json.dumps(violations, indent=2) if violations else "No violations detected."
+    violations_str = (
+        json.dumps(violations, indent=2) if violations else "No violations detected."
+    )
     policy_str = (
-        json.dumps(policy_rules, indent=2) if policy_rules else "Default platform policies apply."
+        json.dumps(policy_rules, indent=2)
+        if policy_rules
+        else "Default platform policies apply."
     )
     scene_str = json.dumps(scene_summary) if scene_summary else "{}"
 
@@ -157,7 +161,9 @@ async def run_moderation_chain(
         policy_rules=policy_str,
         violations=violations_str,
         scene_summary=scene_str,
-        transcript_excerpt=transcript_excerpt[:1000] if transcript_excerpt else "(none)",
+        transcript_excerpt=(
+            transcript_excerpt[:1000] if transcript_excerpt else "(none)"
+        ),
     )
 
     messages = [

@@ -32,7 +32,9 @@ def upgrade() -> None:
         sa.Column("report_type", sa.String(64), nullable=False),
         sa.Column("filters", sa.Text, nullable=True),
         sa.Column("columns", sa.Text, nullable=True),
-        sa.Column("orientation", sa.String(32), nullable=False, server_default="portrait"),
+        sa.Column(
+            "orientation", sa.String(32), nullable=False, server_default="portrait"
+        ),
         sa.Column(
             "owner_id",
             sa.Uuid(as_uuid=True),
@@ -55,7 +57,9 @@ def upgrade() -> None:
         ),
     )
     op.create_index("ix_report_templates_owner_id", "report_templates", ["owner_id"])
-    op.create_index("ix_report_templates_report_type", "report_templates", ["report_type"])
+    op.create_index(
+        "ix_report_templates_report_type", "report_templates", ["report_type"]
+    )
     op.create_index("ix_report_templates_tenant_id", "report_templates", ["tenant_id"])
 
     # ── report_jobs ───────────────────────────────────────────────────────────
@@ -67,7 +71,9 @@ def upgrade() -> None:
         sa.Column("status", sa.String(32), nullable=False, server_default="pending"),
         sa.Column("filters", sa.Text, nullable=True),
         sa.Column("columns", sa.Text, nullable=True),
-        sa.Column("orientation", sa.String(32), nullable=False, server_default="portrait"),
+        sa.Column(
+            "orientation", sa.String(32), nullable=False, server_default="portrait"
+        ),
         sa.Column("s3_key", sa.String(1024), nullable=True),
         sa.Column("file_size_bytes", sa.Integer, nullable=True),
         sa.Column("row_count", sa.Integer, nullable=True),

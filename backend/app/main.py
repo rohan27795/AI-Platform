@@ -17,7 +17,11 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import setup_logging
-from app.core.middleware import DataWrapperMiddleware, RateLimitMiddleware, RequestContextMiddleware
+from app.core.middleware import (
+    DataWrapperMiddleware,
+    RateLimitMiddleware,
+    RequestContextMiddleware,
+)
 
 
 @asynccontextmanager
@@ -99,7 +103,9 @@ sio = socketio.AsyncServer(
 
 
 @sio.event
-async def connect(sid: str, environ: dict, auth: dict | None = None) -> None:  # noqa: ARG001
+async def connect(
+    sid: str, environ: dict, auth: dict | None = None
+) -> None:  # noqa: ARG001
     pass
 
 

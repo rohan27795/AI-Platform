@@ -160,4 +160,6 @@ def _notify_minor_detected(db: Any, stream: LiveStream, stream_id: str) -> None:
             extra={"stream_id": stream_id, "stream_title": stream.title},
         )
     except Exception as exc:
-        logger.error("minor_detected_notify_failed", stream_id=stream_id, error=str(exc))
+        logger.error(
+            "minor_detected_notify_failed", stream_id=stream_id, error=str(exc)
+        )

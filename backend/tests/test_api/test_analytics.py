@@ -7,7 +7,11 @@ from httpx import AsyncClient
 async def _get_token(client: AsyncClient) -> str:
     resp = await client.post(
         "/api/v1/auth/register",
-        json={"name": "Analytics User", "email": "analytics@test.com", "password": "password1234"},
+        json={
+            "name": "Analytics User",
+            "email": "analytics@test.com",
+            "password": "password1234",
+        },
     )
     return resp.json()["data"]["access_token"]
 

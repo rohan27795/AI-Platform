@@ -132,7 +132,9 @@ def generate_pdf(
     if rows:
         story += _build_data_table(columns, rows, styles, pagesize)
     else:
-        story.append(Paragraph("No data matching the selected filters.", styles["note"]))
+        story.append(
+            Paragraph("No data matching the selected filters.", styles["note"])
+        )
 
     # ── Footer note ───────────────────────────────────────────────────────────
     story.append(Spacer(1, 0.8 * cm))
@@ -239,7 +241,9 @@ def _build_styles() -> dict[str, ParagraphStyle]:
 # ── Section builders ───────────────────────────────────────────────────────────
 
 
-def _build_header(title: str, report_type: str, generated_at: str, styles: dict) -> list:
+def _build_header(
+    title: str, report_type: str, generated_at: str, styles: dict
+) -> list:
     type_label = report_type.replace("_", " ").title()
     # Two-column layout: title left, date right
     header_data = [
@@ -272,7 +276,9 @@ def _build_summary_box(summary: dict[str, Any], styles: dict) -> list:
     stat_items = stat_items[:5]
     header_row = [Paragraph(k, styles["summary_key"]) for k, _ in stat_items]
     value_row = [
-        Paragraph(f"{v:,.2f}" if isinstance(v, float) else f"{v:,}", styles["summary_val"])
+        Paragraph(
+            f"{v:,.2f}" if isinstance(v, float) else f"{v:,}", styles["summary_val"]
+        )
         for _, v in stat_items
     ]
 
@@ -314,7 +320,9 @@ def _build_data_table(
     table_data = [header]
 
     for row in rows:
-        data_row = [Paragraph(_truncate(row.get(c, "—")), styles["td"]) for c in columns]
+        data_row = [
+            Paragraph(_truncate(row.get(c, "—")), styles["td"]) for c in columns
+        ]
         table_data.append(data_row)
 
     tbl = Table(table_data, colWidths=[col_w] * n, repeatRows=1)

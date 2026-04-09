@@ -98,7 +98,9 @@ def run_moderation_task(
         "escalated": ModerationStatus.ESCALATED,
         "needs_review": ModerationStatus.ESCALATED,
     }
-    new_status = _DECISION_TO_STATUS.get(result.decision.value, ModerationStatus.PENDING)
+    new_status = _DECISION_TO_STATUS.get(
+        result.decision.value, ModerationStatus.PENDING
+    )
 
     with sync_session() as db:
         mod = (
@@ -239,7 +241,9 @@ def dispatch_webhooks_task(
     Returns:
         {"delivered": int, "failed": int, "skipped": int}
     """
-    logger.info("dispatch_webhooks_task_start", webhook_event=event, tenant_id=tenant_id)
+    logger.info(
+        "dispatch_webhooks_task_start", webhook_event=event, tenant_id=tenant_id
+    )
 
     delivered = failed = skipped = 0
 
@@ -257,10 +261,15 @@ def dispatch_webhooks_task(
             skipped += 1
             continue
 
-        headers: dict[str, str] = {"Content-Type": "application/json", "X-VidShield-Event": event}
+        headers: dict[str, str] = {
+            "Content-Type": "application/json",
+            "X-VidShield-Event": event,
+        }
 
         if endpoint.secret:
-            sig = hmac.new(endpoint.secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+            sig = hmac.new(
+                endpoint.secret.encode("utf-8"), body, hashlib.sha256
+            ).hexdigest()
             headers["X-VidShield-Signature"] = f"sha256={sig}"
 
         try:
@@ -393,12 +402,16 @@ def record_moderation_decision_task(
             item_id = str(item.id)
 
         logger.info(
-            "record_moderation_decision_done", queue_item_id=item_id, final_status=final_status
+            "record_moderation_decision_done",
+            queue_item_id=item_id,
+            final_status=final_status,
         )
         return {"queue_item_id": item_id, "created": True}
 
     except Exception as exc:
-        logger.error("record_moderation_decision_error", video_id=video_id, error=str(exc))
+        logger.error(
+            "record_moderation_decision_error", video_id=video_id, error=str(exc)
+        )
         raise self.retry(exc=exc) from exc
 
 

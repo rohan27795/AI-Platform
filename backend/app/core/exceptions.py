@@ -28,7 +28,8 @@ class NotFoundError(AppException):
         super().__init__(
             status_code=status.HTTP_404_NOT_FOUND,
             code="NOT_FOUND",
-            message=f"{resource} not found." + (f" id={resource_id}" if resource_id else ""),
+            message=f"{resource} not found."
+            + (f" id={resource_id}" if resource_id else ""),
         )
 
 
@@ -109,11 +110,15 @@ async def validation_exception_handler(
     }
     return ORJSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content=_error_envelope("VALIDATION_ERROR", "Request validation failed.", details),
+        content=_error_envelope(
+            "VALIDATION_ERROR", "Request validation failed.", details
+        ),
     )
 
 
-async def unhandled_exception_handler(request: Request, exc: Exception) -> ORJSONResponse:
+async def unhandled_exception_handler(
+    request: Request, exc: Exception
+) -> ORJSONResponse:
     return ORJSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content=_error_envelope(

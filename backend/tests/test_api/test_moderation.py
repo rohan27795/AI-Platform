@@ -9,7 +9,11 @@ QUEUE_URL = "/api/v1/moderation/queue"
 async def _get_operator_token(client: AsyncClient) -> str:
     resp = await client.post(
         "/api/v1/auth/register",
-        json={"name": "Operator User", "email": "operator@test.com", "password": "password1234"},
+        json={
+            "name": "Operator User",
+            "email": "operator@test.com",
+            "password": "password1234",
+        },
     )
     return resp.json()["data"]["access_token"]
 

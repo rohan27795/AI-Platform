@@ -40,7 +40,9 @@ class AgentAuditLog(Base, UUIDMixin, TimestampMixin):
 
     triggered_by: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     trace_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    correlation_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    correlation_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
 
     # optional: allow storing a canonical event timestamp that can differ
     # from created_at in rare backfill scenarios.

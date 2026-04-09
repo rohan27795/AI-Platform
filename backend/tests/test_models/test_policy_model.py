@@ -27,7 +27,9 @@ class TestPolicyModel:
         db_session.add(policy)
         await db_session.flush()
 
-        result = await db_session.execute(select(Policy).where(Policy.name == "Default Policy"))
+        result = await db_session.execute(
+            select(Policy).where(Policy.name == "Default Policy")
+        )
         p = result.scalar_one()
 
         assert p.is_active is True
@@ -48,7 +50,9 @@ class TestPolicyModel:
         db_session.add(policy)
         await db_session.flush()
 
-        result = await db_session.execute(select(Policy).where(Policy.name == "Strict Policy"))
+        result = await db_session.execute(
+            select(Policy).where(Policy.name == "Strict Policy")
+        )
         p = result.scalar_one()
 
         assert isinstance(p.rules, list)
@@ -69,7 +73,9 @@ class TestPolicyModel:
         db_session.add(policy)
         await db_session.flush()
 
-        result = await db_session.execute(select(Policy).where(Policy.name == "Global Default"))
+        result = await db_session.execute(
+            select(Policy).where(Policy.name == "Global Default")
+        )
         p = result.scalar_one()
 
         assert p.is_default is True
@@ -84,6 +90,8 @@ class TestPolicyModel:
         db_session.add(policy)
         await db_session.flush()
 
-        result = await db_session.execute(select(Policy).where(Policy.name == "Tenant Policy"))
+        result = await db_session.execute(
+            select(Policy).where(Policy.name == "Tenant Policy")
+        )
         p = result.scalar_one()
         assert p.tenant_id == "tenant-xyz"

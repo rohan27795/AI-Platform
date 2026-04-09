@@ -15,7 +15,9 @@ _WEBHOOK_PAYLOAD = {
 
 @pytest.mark.asyncio
 async def test_list_webhooks_empty(client: AsyncClient, admin_token: str) -> None:
-    resp = await client.get(WEBHOOKS_URL, headers={"Authorization": f"Bearer {admin_token}"})
+    resp = await client.get(
+        WEBHOOKS_URL, headers={"Authorization": f"Bearer {admin_token}"}
+    )
     assert resp.status_code == 200
     assert resp.json()["data"]["items"] == []
 
@@ -34,7 +36,9 @@ async def test_create_webhook(client: AsyncClient, admin_token: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_webhook_invalid_event(client: AsyncClient, admin_token: str) -> None:
+async def test_create_webhook_invalid_event(
+    client: AsyncClient, admin_token: str
+) -> None:
     resp = await client.post(
         WEBHOOKS_URL,
         json={**_WEBHOOK_PAYLOAD, "events": ["invalid.event"]},
@@ -46,7 +50,9 @@ async def test_create_webhook_invalid_event(client: AsyncClient, admin_token: st
 @pytest.mark.asyncio
 async def test_get_webhook(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
-        WEBHOOKS_URL, json=_WEBHOOK_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
+        WEBHOOKS_URL,
+        json=_WEBHOOK_PAYLOAD,
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     wid = created.json()["data"]["id"]
 
@@ -60,7 +66,9 @@ async def test_get_webhook(client: AsyncClient, admin_token: str) -> None:
 @pytest.mark.asyncio
 async def test_update_webhook(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
-        WEBHOOKS_URL, json=_WEBHOOK_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
+        WEBHOOKS_URL,
+        json=_WEBHOOK_PAYLOAD,
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     wid = created.json()["data"]["id"]
 
@@ -76,7 +84,9 @@ async def test_update_webhook(client: AsyncClient, admin_token: str) -> None:
 @pytest.mark.asyncio
 async def test_delete_webhook(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
-        WEBHOOKS_URL, json=_WEBHOOK_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
+        WEBHOOKS_URL,
+        json=_WEBHOOK_PAYLOAD,
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     wid = created.json()["data"]["id"]
 
