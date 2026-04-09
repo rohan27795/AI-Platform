@@ -191,6 +191,9 @@ async def analyze_url_video(
         if p.rules:
             policy_rules.extend(p.rules)
 
+    # Commit BEFORE enqueuing so the Celery worker can find the video row
+    await db.commit()
+
     from app.workers.video_tasks import process_url_video_task
 
     process_url_video_task.delay(str(video.id), body.url, policy_rules)
@@ -282,6 +285,10 @@ async def create_video(
     for p in active_policies:
         if p.rules:
             policy_rules.extend(p.rules)
+
+    # Commit BEFORE enqueuing so the Celery worker can find the video row
+    # (worker uses a separate sync DB connection that can't see uncommitted data)
+    await db.commit()
 
     # Enqueue the full processing + moderation pipeline
     from app.workers.video_tasks import process_video
