@@ -89,7 +89,7 @@ resource "aws_cloudfront_distribution" "this" {
 
     forwarded_values {
       query_string = true
-      headers      = ["Authorization", "Origin", "Host"]
+      headers      = ["Authorization", "Origin", "Host", "Upgrade", "Connection", "Sec-WebSocket-Key", "Sec-WebSocket-Version", "Sec-WebSocket-Protocol", "Sec-WebSocket-Extensions"]
       cookies {
         forward = "all"
       }
