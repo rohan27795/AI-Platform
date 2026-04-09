@@ -34,18 +34,18 @@ async def list_agent_audit_logs(
     _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
     agent_id: str | None = Query(None, description="Filter by agent id"),  # noqa: B008
-    status: AgentAuditStatus | None = Query(
+    status: AgentAuditStatus | None = Query(  # noqa: B008
         None, description="Filter by status"
-    ),  # noqa: B008
-    action_type: str | None = Query(
+    ),
+    action_type: str | None = Query(  # noqa: B008
         None, description="Filter by action type"
-    ),  # noqa: B008
-    start_date: datetime | None = Query(
+    ),
+    start_date: datetime | None = Query(  # noqa: B008
         None, description="Filter: event timestamp >= start_date"
-    ),  # noqa: B008
-    end_date: datetime | None = Query(
+    ),
+    end_date: datetime | None = Query(  # noqa: B008
         None, description="Filter: event timestamp <= end_date"
-    ),  # noqa: B008
+    ),
     page: int = Query(1, ge=1),  # noqa: B008
     limit: int = Query(50, ge=1, le=200),  # noqa: B008
 ) -> AgentAuditListResponse:

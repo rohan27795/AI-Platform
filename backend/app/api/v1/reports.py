@@ -173,9 +173,9 @@ async def list_report_jobs(
     db: Annotated[AsyncSession, Depends(get_db)],
     page: int = Query(default=1, ge=1),  # noqa: B008
     page_size: int = Query(default=20, ge=1, le=100),  # noqa: B008
-    status_filter: ReportStatus | None = Query(
+    status_filter: ReportStatus | None = Query(  # noqa: B008
         default=None, alias="status"
-    ),  # noqa: B008
+    ),
 ) -> ReportJobListResponse:
     jobs, total = await report_service.list_jobs(
         db, current_user, page=page, page_size=page_size, status=status_filter

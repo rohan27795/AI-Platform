@@ -68,9 +68,9 @@ async def get_summary(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
     redis: Annotated[aioredis.Redis, Depends(get_redis)],
-    user_id: uuid.UUID | None = Query(
+    user_id: uuid.UUID | None = Query(  # noqa: B008
         default=None, description="Admin only: filter by user"
-    ),  # noqa: B008
+    ),
 ) -> AnalyticsSummary:
     is_admin = current_user.role == UserRole.ADMIN
     filter_user_id = user_id if is_admin else None
@@ -152,9 +152,9 @@ async def get_violations(
     db: Annotated[AsyncSession, Depends(get_db)],
     date_from: date | None = Query(default=None),  # noqa: B008
     date_to: date | None = Query(default=None),  # noqa: B008
-    user_id: uuid.UUID | None = Query(
+    user_id: uuid.UUID | None = Query(  # noqa: B008
         default=None, description="Admin only: filter by user"
-    ),  # noqa: B008
+    ),
 ) -> ViolationsResponse:
     is_admin = current_user.role == UserRole.ADMIN
     today = date.today()
