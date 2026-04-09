@@ -361,7 +361,9 @@ resource "aws_ecs_task_definition" "worker" {
 
       command = [
         "celery", "-A", "app.workers.celery_app", "worker",
-        "--loglevel=warning", "--concurrency=4"
+        "--loglevel=warning", "--concurrency=4",
+        "--queues=video,moderation,analytics,cleanup,reports,notifications,streams",
+        "--broker-connection-retry-on-startup=true"
       ]
 
       environment = [
