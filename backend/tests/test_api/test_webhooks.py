@@ -17,7 +17,7 @@ _WEBHOOK_PAYLOAD = {
 async def test_list_webhooks_empty(client: AsyncClient, admin_token: str) -> None:
     resp = await client.get(WEBHOOKS_URL, headers={"Authorization": f"Bearer {admin_token}"})
     assert resp.status_code == 200
-    assert resp.json()["items"] == []
+    assert resp.json()["data"]["items"] == []
 
 
 @pytest.mark.asyncio
@@ -28,7 +28,7 @@ async def test_create_webhook(client: AsyncClient, admin_token: str) -> None:
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 201
-    data = resp.json()
+    data = resp.json()["data"]
     assert data["url"] == "https://example.com/webhook"
     assert "video.processed" in data["events"]
 
@@ -48,13 +48,13 @@ async def test_get_webhook(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
         WEBHOOKS_URL, json=_WEBHOOK_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
     )
-    wid = created.json()["id"]
+    wid = created.json()["data"]["id"]
 
     resp = await client.get(
         f"{WEBHOOKS_URL}/{wid}", headers={"Authorization": f"Bearer {admin_token}"}
     )
     assert resp.status_code == 200
-    assert resp.json()["id"] == wid
+    assert resp.json()["data"]["id"] == wid
 
 
 @pytest.mark.asyncio
@@ -62,7 +62,7 @@ async def test_update_webhook(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
         WEBHOOKS_URL, json=_WEBHOOK_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
     )
-    wid = created.json()["id"]
+    wid = created.json()["data"]["id"]
 
     resp = await client.put(
         f"{WEBHOOKS_URL}/{wid}",
@@ -70,7 +70,7 @@ async def test_update_webhook(client: AsyncClient, admin_token: str) -> None:
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 200
-    assert resp.json()["is_active"] is False
+    assert resp.json()["data"]["is_active"] is False
 
 
 @pytest.mark.asyncio
@@ -78,7 +78,7 @@ async def test_delete_webhook(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
         WEBHOOKS_URL, json=_WEBHOOK_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
     )
-    wid = created.json()["id"]
+    wid = created.json()["data"]["id"]
 
     resp = await client.delete(
         f"{WEBHOOKS_URL}/{wid}", headers={"Authorization": f"Bearer {admin_token}"}

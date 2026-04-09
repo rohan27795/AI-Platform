@@ -108,15 +108,9 @@ def _run(job_id: str, log) -> dict:
                 page_size=10_000,  # fetch all rows for PDF
             )
 
-    try:
-        loop = asyncio.get_event_loop()
-        if loop.is_closed():
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-        data = loop.run_until_complete(_fetch())
-    except RuntimeError:
-        # No event loop in thread context — create a fresh one
-        data = asyncio.run(_fetch())
+    # Always create a fresh event loop — Celery's prefork workers reuse processes
+    # and a reused loop causes "Future attached to different loop" errors with asyncpg.
+    data = asyncio.run(_fetch())
 
     rows = data["rows"]
     summary = data["summary"]
