@@ -51,6 +51,14 @@ cors_origins   = "[\"https://orionvexa.ca\",\"https://www.orionvexa.ca\",\"https
 ecr_backend_image  = "602498848126.dkr.ecr.us-east-1.amazonaws.com/vidshieldai-backend-prod:latest"
 ecr_frontend_image = "602498848126.dkr.ecr.us-east-1.amazonaws.com/vidshieldai-frontend-prod:latest"
 
+# Secrets Manager ARNs
+db_password_secret_arn = "arn:aws:secretsmanager:us-east-1:602498848126:secret:vidshieldai/prod/db-password-hUQ8J2"
+db_secret_arn          = "arn:aws:secretsmanager:us-east-1:602498848126:secret:vidshieldai/prod/db-secret-Vs9ivB"
+redis_secret_arn       = "arn:aws:secretsmanager:us-east-1:602498848126:secret:redis_url-atZHYy"
+secret_key_arn         = "arn:aws:secretsmanager:us-east-1:602498848126:secret:SECRET_KEY-6o4XtX"
+openai_api_key_arn     = "arn:aws:secretsmanager:us-east-1:602498848126:secret:OPENAI_API_KEY-sSWSJz"
+pinecone_api_key_arn   = "arn:aws:secretsmanager:us-east-1:602498848126:secret:PINECONE_API_KEY-CpsRmh"
+
 # Monitoring — tight thresholds for production SLA
 api_5xx_threshold = 5
 alarm_email       = "anu.sasidharan@orionvexa.ca"
