@@ -81,6 +81,8 @@ class TestMigrationStructure:
             "webhook_endpoints",
         ]
         for table_name in tables_to_check:
-            result = await db_session.execute(text(f"SELECT COUNT(*) FROM {table_name}"))
+            result = await db_session.execute(
+                text(f"SELECT COUNT(*) FROM {table_name}")
+            )
             count = result.scalar()
             assert count == 0, f"Table {table_name} should exist and be empty"

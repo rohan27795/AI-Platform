@@ -20,7 +20,9 @@ class User(Base, UUIDMixin, TimestampMixin):
 
     __tablename__ = "users"
 
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    email: Mapped[str] = mapped_column(
+        String(255), unique=True, index=True, nullable=False
+    )
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(
@@ -29,7 +31,9 @@ class User(Base, UUIDMixin, TimestampMixin):
         index=True,
         nullable=False,
     )
-    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
+    tenant_id: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Contact
@@ -37,7 +41,9 @@ class User(Base, UUIDMixin, TimestampMixin):
 
     # Access control — block flags (separate from is_active suspension)
     is_blocked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    blocked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     blocked_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     # Address

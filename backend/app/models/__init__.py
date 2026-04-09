@@ -10,7 +10,11 @@ from app.models.billing import (
     SubscriptionStatus,
     UserSubscription,
 )
-from app.models.moderation import ModerationQueueItem, ModerationResult, ModerationStatus
+from app.models.moderation import (
+    ModerationQueueItem,
+    ModerationResult,
+    ModerationStatus,
+)
 from app.models.newsletter import NewsletterSignup
 from app.models.notification import (
     NOTIFICATION_EVENT_TYPES,

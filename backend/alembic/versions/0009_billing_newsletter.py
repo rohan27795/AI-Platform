@@ -37,7 +37,9 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.create_index("ix_newsletter_signups_email", "newsletter_signups", ["email"], unique=True)
+    op.create_index(
+        "ix_newsletter_signups_email", "newsletter_signups", ["email"], unique=True
+    )
 
     op.create_table(
         "user_subscriptions",
@@ -65,7 +67,9 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.create_index("ix_user_subscriptions_user_id", "user_subscriptions", ["user_id"], unique=True)
+    op.create_index(
+        "ix_user_subscriptions_user_id", "user_subscriptions", ["user_id"], unique=True
+    )
 
     op.create_table(
         "billing_payments",

@@ -9,7 +9,11 @@ STREAMS_URL = "/api/v1/live/streams"
 async def _get_token(client: AsyncClient) -> str:
     resp = await client.post(
         "/api/v1/auth/register",
-        json={"name": "Live User", "email": "liveuser@test.com", "password": "password1234"},
+        json={
+            "name": "Live User",
+            "email": "liveuser@test.com",
+            "password": "password1234",
+        },
     )
     return resp.json()["data"]["access_token"]
 

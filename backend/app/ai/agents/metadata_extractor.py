@@ -13,7 +13,10 @@ from typing import Any
 import structlog
 
 from app.ai.base import BaseAgent
-from app.ai.prompts.analysis_prompts import METADATA_EXTRACT_SYSTEM, METADATA_EXTRACT_USER
+from app.ai.prompts.analysis_prompts import (
+    METADATA_EXTRACT_SYSTEM,
+    METADATA_EXTRACT_USER,
+)
 from app.ai.schemas import MetadataResult
 
 logger = structlog.get_logger(__name__)

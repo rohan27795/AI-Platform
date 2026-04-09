@@ -63,7 +63,9 @@ class NotificationSendRequest(BaseModel):
     @classmethod
     def validate_event_type(cls, v: str) -> str:
         if v not in NOTIFICATION_EVENT_TYPES:
-            raise ValueError(f"Unknown event_type '{v}'. Supported: {NOTIFICATION_EVENT_TYPES}")
+            raise ValueError(
+                f"Unknown event_type '{v}'. Supported: {NOTIFICATION_EVENT_TYPES}"
+            )
         return v
 
 
@@ -97,7 +99,9 @@ class PreferenceUpsert(BaseModel):
     @classmethod
     def validate_event_type(cls, v: str) -> str:
         if v not in NOTIFICATION_EVENT_TYPES:
-            raise ValueError(f"Unknown event_type '{v}'. Supported: {NOTIFICATION_EVENT_TYPES}")
+            raise ValueError(
+                f"Unknown event_type '{v}'. Supported: {NOTIFICATION_EVENT_TYPES}"
+            )
         return v
 
     @field_validator("quiet_hours_start", "quiet_hours_end")

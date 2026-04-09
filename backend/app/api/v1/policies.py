@@ -62,7 +62,9 @@ async def _active_policy_count(db: AsyncSession, user_id: uuid.UUID) -> int:
 
 
 @router.get(
-    "", response_model=PolicyListResponse, summary="List policies visible to the current user"
+    "",
+    response_model=PolicyListResponse,
+    summary="List policies visible to the current user",
 )
 async def list_policies(
     current_user: CurrentUser,
@@ -75,7 +77,9 @@ async def list_policies(
 
     Ordered: defaults first, then custom newest-first.
     """
-    q = select(Policy).where(or_(Policy.is_default.is_(True), Policy.owner_id == current_user.id))
+    q = select(Policy).where(
+        or_(Policy.is_default.is_(True), Policy.owner_id == current_user.id)
+    )
     if current_user.tenant_id:
         q = q.where(
             or_(
@@ -85,7 +89,9 @@ async def list_policies(
         )
 
     total = await db.scalar(select(func.count()).select_from(q.subquery())) or 0
-    result = await db.execute(q.order_by(Policy.is_default.desc(), Policy.created_at.desc()))
+    result = await db.execute(
+        q.order_by(Policy.is_default.desc(), Policy.created_at.desc())
+    )
     policies = result.scalars().all()
 
     return PolicyListResponse(
@@ -128,7 +134,9 @@ async def create_policy(
     await db.flush()
 
     await redis.delete(_policy_cache_key(current_user.tenant_id))
-    logger.info("policy_created", policy_id=str(policy.id), is_default=policy.is_default)
+    logger.info(
+        "policy_created", policy_id=str(policy.id), is_default=policy.is_default
+    )
     return PolicyResponse.model_validate(policy)
 
 
@@ -195,7 +203,9 @@ async def toggle_policy(
 # ── PUT /policies/{id} ─────────────────────────────────────────────────────────
 
 
-@router.put("/{policy_id}", response_model=PolicyResponse, summary="Update a moderation policy")
+@router.put(
+    "/{policy_id}", response_model=PolicyResponse, summary="Update a moderation policy"
+)
 async def update_policy(
     policy_id: uuid.UUID,
     body: PolicyUpdate,

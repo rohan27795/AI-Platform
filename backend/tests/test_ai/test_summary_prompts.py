@@ -37,7 +37,12 @@ class TestSummaryPrompts:
         assert len(REPORT_SYSTEM.strip()) > 0
 
     def test_report_user_has_required_placeholders(self):
-        required = {"{content_analysis}", "{safety_result}", "{metadata}", "{scene_summary}"}
+        required = {
+            "{content_analysis}",
+            "{safety_result}",
+            "{metadata}",
+            "{scene_summary}",
+        }
         for placeholder in required:
             assert placeholder in REPORT_USER, f"Missing placeholder: {placeholder}"
 

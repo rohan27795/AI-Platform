@@ -13,7 +13,8 @@ class TestStorageService:
         from app.services.storage_service import StorageService
 
         with patch(
-            "app.services.storage_service.boto3.client", return_value=mock_client or MagicMock()
+            "app.services.storage_service.boto3.client",
+            return_value=mock_client or MagicMock(),
         ):
             return StorageService(
                 bucket="test-bucket",
@@ -26,15 +27,23 @@ class TestStorageService:
 
     def test_presigned_put_url_calls_boto3_and_returns_url(self):
         mock_client = MagicMock()
-        mock_client.generate_presigned_url.return_value = "https://s3.example.com/put-url"
+        mock_client.generate_presigned_url.return_value = (
+            "https://s3.example.com/put-url"
+        )
 
         service = self._make_service(mock_client)
-        url = service.presigned_put_url("videos/test.mp4", content_type="video/mp4", expires=300)
+        url = service.presigned_put_url(
+            "videos/test.mp4", content_type="video/mp4", expires=300
+        )
 
         assert url == "https://s3.example.com/put-url"
         mock_client.generate_presigned_url.assert_called_once_with(
             "put_object",
-            Params={"Bucket": "test-bucket", "Key": "videos/test.mp4", "ContentType": "video/mp4"},
+            Params={
+                "Bucket": "test-bucket",
+                "Key": "videos/test.mp4",
+                "ContentType": "video/mp4",
+            },
             ExpiresIn=300,
         )
 
@@ -42,7 +51,9 @@ class TestStorageService:
 
     def test_presigned_get_url_calls_boto3(self):
         mock_client = MagicMock()
-        mock_client.generate_presigned_url.return_value = "https://s3.example.com/get-url"
+        mock_client.generate_presigned_url.return_value = (
+            "https://s3.example.com/get-url"
+        )
 
         service = self._make_service(mock_client)
         url = service.presigned_get_url("videos/test.mp4", expires=600)
@@ -74,14 +85,18 @@ class TestStorageService:
 
     def test_object_exists_returns_false_on_404(self):
         mock_client = MagicMock()
-        error = ClientError({"Error": {"Code": "404", "Message": "Not Found"}}, "HeadObject")
+        error = ClientError(
+            {"Error": {"Code": "404", "Message": "Not Found"}}, "HeadObject"
+        )
         mock_client.head_object.side_effect = error
         service = self._make_service(mock_client)
         assert service.object_exists("videos/missing.mp4") is False
 
     def test_object_exists_re_raises_non_404_errors(self):
         mock_client = MagicMock()
-        error = ClientError({"Error": {"Code": "403", "Message": "Forbidden"}}, "HeadObject")
+        error = ClientError(
+            {"Error": {"Code": "403", "Message": "Forbidden"}}, "HeadObject"
+        )
         mock_client.head_object.side_effect = error
         service = self._make_service(mock_client)
         with pytest.raises(ClientError):

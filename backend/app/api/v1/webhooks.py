@@ -40,7 +40,9 @@ def _sign_payload(secret: str, payload: bytes) -> str:
 # ── GET /webhooks ─────────────────────────────────────────────────────────────
 
 
-@router.get("", response_model=WebhookListResponse, summary="List registered webhook endpoints")
+@router.get(
+    "", response_model=WebhookListResponse, summary="List registered webhook endpoints"
+)
 async def list_webhooks(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -120,14 +122,20 @@ async def get_webhook(
 # ── PUT /webhooks/{id} ────────────────────────────────────────────────────────
 
 
-@router.put("/{endpoint_id}", response_model=WebhookResponse, summary="Update a webhook endpoint")
+@router.put(
+    "/{endpoint_id}",
+    response_model=WebhookResponse,
+    summary="Update a webhook endpoint",
+)
 async def update_webhook(
     endpoint_id: uuid.UUID,
     body: WebhookUpdate,
     current_user: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> WebhookResponse:
-    result = await db.execute(select(WebhookEndpoint).where(WebhookEndpoint.id == endpoint_id))
+    result = await db.execute(
+        select(WebhookEndpoint).where(WebhookEndpoint.id == endpoint_id)
+    )
     endpoint = result.scalar_one_or_none()
     if not endpoint:
         raise NotFoundError("WebhookEndpoint", str(endpoint_id))
@@ -139,7 +147,9 @@ async def update_webhook(
     if body.events is not None:
         invalid = [e for e in body.events if e not in SUPPORTED_EVENTS]
         if invalid:
-            raise ValidationError(f"Unsupported events: {invalid}", {"supported": SUPPORTED_EVENTS})
+            raise ValidationError(
+                f"Unsupported events: {invalid}", {"supported": SUPPORTED_EVENTS}
+            )
         endpoint.events = body.events
     if body.is_active is not None:
         endpoint.is_active = body.is_active
@@ -162,7 +172,9 @@ async def delete_webhook(
     current_user: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
-    result = await db.execute(select(WebhookEndpoint).where(WebhookEndpoint.id == endpoint_id))
+    result = await db.execute(
+        select(WebhookEndpoint).where(WebhookEndpoint.id == endpoint_id)
+    )
     endpoint = result.scalar_one_or_none()
     if not endpoint:
         raise NotFoundError("WebhookEndpoint", str(endpoint_id))
@@ -183,7 +195,9 @@ async def test_webhook(
     current_user: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
-    result = await db.execute(select(WebhookEndpoint).where(WebhookEndpoint.id == endpoint_id))
+    result = await db.execute(
+        select(WebhookEndpoint).where(WebhookEndpoint.id == endpoint_id)
+    )
     endpoint = result.scalar_one_or_none()
     if not endpoint:
         raise NotFoundError("WebhookEndpoint", str(endpoint_id))
@@ -201,7 +215,9 @@ async def test_webhook(
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as http:
-            response = await http.post(endpoint.url, content=payload_bytes, headers=headers)
+            response = await http.post(
+                endpoint.url, content=payload_bytes, headers=headers
+            )
 
         endpoint.total_deliveries += 1
         endpoint.last_delivery_at = datetime.now(UTC).isoformat()
@@ -209,10 +225,18 @@ async def test_webhook(
         if response.status_code >= 400:
             endpoint.failed_deliveries += 1
 
-        logger.info("webhook_test_sent", endpoint_id=str(endpoint_id), status=response.status_code)
-        return MessageResponse(message=f"Test payload delivered. HTTP {response.status_code}.")
+        logger.info(
+            "webhook_test_sent",
+            endpoint_id=str(endpoint_id),
+            status=response.status_code,
+        )
+        return MessageResponse(
+            message=f"Test payload delivered. HTTP {response.status_code}."
+        )
 
     except httpx.RequestError as exc:
         endpoint.failed_deliveries += 1
-        logger.warning("webhook_test_failed", endpoint_id=str(endpoint_id), error=str(exc))
+        logger.warning(
+            "webhook_test_failed", endpoint_id=str(endpoint_id), error=str(exc)
+        )
         return MessageResponse(message=f"Delivery failed: {exc}")

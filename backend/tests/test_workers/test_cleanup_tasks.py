@@ -230,7 +230,9 @@ class TestCleanupOrphanedS3ObjectsTask:
 
     @patch("app.workers.cleanup_tasks.sync_session")
     @patch("app.workers.cleanup_tasks.boto3.client")
-    def test_skips_objects_newer_than_min_age(self, mock_boto_client, mock_sync_session):
+    def test_skips_objects_newer_than_min_age(
+        self, mock_boto_client, mock_sync_session
+    ):
         mock_s3 = MagicMock()
         mock_boto_client.return_value = mock_s3
 

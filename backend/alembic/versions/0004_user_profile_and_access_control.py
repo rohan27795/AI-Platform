@@ -35,7 +35,9 @@ def upgrade() -> None:
     op.add_column("users", sa.Column("whatsapp_number", sa.String(32), nullable=True))
     op.add_column(
         "users",
-        sa.Column("is_blocked", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column(
+            "is_blocked", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
     )
     op.add_column(
         "users",

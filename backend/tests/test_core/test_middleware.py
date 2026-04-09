@@ -40,7 +40,9 @@ def _make_app() -> FastAPI:
 @pytest.fixture(scope="module")
 async def ac():
     app = _make_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
         yield client
 
 

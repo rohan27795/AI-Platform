@@ -30,7 +30,9 @@ RevenuePeriod = Literal["daily", "weekly", "monthly", "all"]
 async def get_revenue(
     _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    period: RevenuePeriod = Query("monthly", description="Aggregation window"),  # noqa: B008
+    period: RevenuePeriod = Query(
+        "monthly", description="Aggregation window"
+    ),  # noqa: B008
 ) -> AdminRevenueResponse:
     raw = await admin_revenue_summary(db, period)
     return AdminRevenueResponse(

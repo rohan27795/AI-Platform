@@ -10,7 +10,9 @@ from app.services.agent_audit_service import AgentAuditLoggingService
 
 
 @pytest.mark.asyncio
-async def test_run_audited_pipeline_step_success(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_run_audited_pipeline_step_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     captured: list = []
 
     def _capture(self: AgentAuditLoggingService, event: object) -> None:
@@ -38,7 +40,9 @@ async def test_run_audited_pipeline_step_success(monkeypatch: pytest.MonkeyPatch
 
 
 @pytest.mark.asyncio
-async def test_run_audited_pipeline_step_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_run_audited_pipeline_step_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     captured: list = []
 
     def _capture(self: AgentAuditLoggingService, event: object) -> None:

@@ -56,7 +56,9 @@ def upgrade() -> None:
     op.create_index("ix_access_audit_logs_email", "access_audit_logs", ["email"])
     op.create_index("ix_access_audit_logs_action", "access_audit_logs", ["action"])
     op.create_index("ix_access_audit_logs_status", "access_audit_logs", ["status"])
-    op.create_index("ix_access_audit_logs_created_at", "access_audit_logs", ["created_at"])
+    op.create_index(
+        "ix_access_audit_logs_created_at", "access_audit_logs", ["created_at"]
+    )
 
 
 def downgrade() -> None:

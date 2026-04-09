@@ -23,7 +23,9 @@ def upgrade() -> None:
     # live_streams — moderation control columns
     op.add_column(
         "live_streams",
-        sa.Column("moderation_active", sa.Boolean(), nullable=False, server_default="false"),
+        sa.Column(
+            "moderation_active", sa.Boolean(), nullable=False, server_default="false"
+        ),
     )
     op.add_column(
         "live_streams",

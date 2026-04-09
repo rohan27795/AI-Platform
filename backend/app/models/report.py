@@ -61,7 +61,9 @@ class ReportTemplate(Base, UUIDMixin, TimestampMixin):
     )
     # Shared templates are visible to all admins in the same tenant
     is_shared: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
+    tenant_id: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )
 
 
 class ReportJob(Base, UUIDMixin, TimestampMixin):
@@ -104,4 +106,6 @@ class ReportJob(Base, UUIDMixin, TimestampMixin):
     generated_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
+    tenant_id: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )

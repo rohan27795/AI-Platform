@@ -548,3 +548,24 @@ when i click on generate report, it closes the report configuration tab and went
 (continued) Billing tab for users: subscription, past payments, downloadable invoices. Admin: revenue tracking with daily / weekly / monthly / all-time filters, growth dashboard, and Subscribers list (all registered users plus “Stay in the loop” signups). Complete frontend wiring and tests.
 ---
 
+### 2026-04-08 12:00 UTC
+[Timestamp: 2026-04-08T12:00:00Z]
+[Prompt:]
+Analyze this project and tell me what are all the AWS services we are using in this project
+---
+
+### 2026-04-08 12:30 UTC
+[Timestamp: 2026-04-08T12:30:00Z]
+[Prompt:]
+What answer I have to give fot the following questions about this project?
+
+How many videos processed per day/month?
+Model accuracy/precision/recall for content moderation?
+Reduction in manual review hours/percentage?
+Retrieval precision@k for policy search?
+Number of policy documents indexed?
+Improvement over baseline (keyword search or previous system)?
+Latency for video analysis (seconds per minute of video)?
+Number of violation categories classified?
+---
+

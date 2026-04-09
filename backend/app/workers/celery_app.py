@@ -24,7 +24,9 @@ from celery.signals import task_failure, task_postrun, task_prerun, task_retry
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.core.sync_db import _SessionFactory  # noqa: F401 — re-exported so tests can patch it here
+from app.core.sync_db import (
+    _SessionFactory,
+)  # noqa: F401 — re-exported so tests can patch it here
 
 logger = structlog.get_logger(__name__)
 

@@ -20,7 +20,9 @@ _POLICY_PAYLOAD = {
 
 @pytest.mark.asyncio
 async def test_list_policies_empty(client: AsyncClient, admin_token: str) -> None:
-    resp = await client.get(POLICIES_URL, headers={"Authorization": f"Bearer {admin_token}"})
+    resp = await client.get(
+        POLICIES_URL, headers={"Authorization": f"Bearer {admin_token}"}
+    )
     assert resp.status_code == 200
     assert resp.json()["data"]["items"] == []
 
@@ -41,12 +43,15 @@ async def test_create_policy(client: AsyncClient, admin_token: str) -> None:
 @pytest.mark.asyncio
 async def test_get_policy(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
-        POLICIES_URL, json=_POLICY_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
+        POLICIES_URL,
+        json=_POLICY_PAYLOAD,
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     policy_id = created.json()["data"]["id"]
 
     resp = await client.get(
-        f"{POLICIES_URL}/{policy_id}", headers={"Authorization": f"Bearer {admin_token}"}
+        f"{POLICIES_URL}/{policy_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 200
     assert resp.json()["data"]["id"] == policy_id
@@ -55,7 +60,9 @@ async def test_get_policy(client: AsyncClient, admin_token: str) -> None:
 @pytest.mark.asyncio
 async def test_update_policy(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
-        POLICIES_URL, json=_POLICY_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
+        POLICIES_URL,
+        json=_POLICY_PAYLOAD,
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     policy_id = created.json()["data"]["id"]
 
@@ -71,12 +78,15 @@ async def test_update_policy(client: AsyncClient, admin_token: str) -> None:
 @pytest.mark.asyncio
 async def test_delete_policy(client: AsyncClient, admin_token: str) -> None:
     created = await client.post(
-        POLICIES_URL, json=_POLICY_PAYLOAD, headers={"Authorization": f"Bearer {admin_token}"}
+        POLICIES_URL,
+        json=_POLICY_PAYLOAD,
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     policy_id = created.json()["data"]["id"]
 
     resp = await client.delete(
-        f"{POLICIES_URL}/{policy_id}", headers={"Authorization": f"Bearer {admin_token}"}
+        f"{POLICIES_URL}/{policy_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 204
 

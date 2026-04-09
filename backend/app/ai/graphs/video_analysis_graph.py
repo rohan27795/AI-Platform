@@ -27,7 +27,10 @@ from app.ai.agents.orchestrator import OrchestratorAgent
 from app.ai.agents.report_generator import ReportGeneratorAgent
 from app.ai.agents.safety_checker import SafetyCheckerAgent
 from app.ai.agents.scene_classifier import SceneClassifierAgent
-from app.ai.pipeline_agent_audit import record_pipeline_audit_sync, run_audited_pipeline_step
+from app.ai.pipeline_agent_audit import (
+    record_pipeline_audit_sync,
+    run_audited_pipeline_step,
+)
 from app.ai.schemas import ModerationReport
 from app.ai.state import VideoAnalysisState
 from app.models.agent_audit import AgentAuditStatus

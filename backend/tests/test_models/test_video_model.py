@@ -26,7 +26,9 @@ class TestVideoModel:
         db_session.add(video)
         await db_session.flush()
 
-        result = await db_session.execute(select(Video).where(Video.title == "Test Video"))
+        result = await db_session.execute(
+            select(Video).where(Video.title == "Test Video")
+        )
         fetched = result.scalar_one()
 
         assert fetched.status == VideoStatus.PENDING
@@ -40,7 +42,9 @@ class TestVideoModel:
         db_session.add(owner)
         await db_session.flush()
 
-        video = Video(title="Processing Video", owner_id=owner.id, status=VideoStatus.PROCESSING)
+        video = Video(
+            title="Processing Video", owner_id=owner.id, status=VideoStatus.PROCESSING
+        )
         db_session.add(video)
         await db_session.flush()
 
@@ -54,7 +58,9 @@ class TestVideoModel:
         db_session.add(owner)
         await db_session.flush()
 
-        video = Video(title="Deleted Video", owner_id=owner.id, deleted_at="2024-01-01T00:00:00Z")
+        video = Video(
+            title="Deleted Video", owner_id=owner.id, deleted_at="2024-01-01T00:00:00Z"
+        )
         db_session.add(video)
         await db_session.flush()
 

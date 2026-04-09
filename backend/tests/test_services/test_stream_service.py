@@ -63,7 +63,10 @@ class TestListStreams:
         mock_list_resp.total = 1
         with (
             patch("app.services.stream_service.StreamResponse") as MockResp,
-            patch("app.services.stream_service.StreamListResponse", return_value=mock_list_resp),
+            patch(
+                "app.services.stream_service.StreamListResponse",
+                return_value=mock_list_resp,
+            ),
         ):
             MockResp.model_validate.return_value = MagicMock()
             service = StreamService(db=db, redis=redis)
@@ -195,7 +198,9 @@ class TestSubscribeWebsocket:
         ws = AsyncMock()
         ws.close = AsyncMock()
 
-        with patch("app.services.stream_service.decode_token", side_effect=JWTError("bad")):
+        with patch(
+            "app.services.stream_service.decode_token", side_effect=JWTError("bad")
+        ):
             service = StreamService(db=db, redis=redis)
             await service.subscribe_websocket("stream-id", ws, "bad_token")
 
@@ -210,7 +215,9 @@ class TestSubscribeWebsocket:
         ws = AsyncMock()
         ws.close = AsyncMock()
 
-        with patch("app.services.stream_service.decode_token", return_value={"type": "refresh"}):
+        with patch(
+            "app.services.stream_service.decode_token", return_value={"type": "refresh"}
+        ):
             service = StreamService(db=db, redis=redis)
             await service.subscribe_websocket("stream-id", ws, "refresh_token")
 

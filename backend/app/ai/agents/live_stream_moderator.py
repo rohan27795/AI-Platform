@@ -209,11 +209,15 @@ class LiveStreamModerator:
         if not frames:
             return LiveChunkResult(stream_id=stream_id, overall_safe=True)
 
-        logger.info("live_chunk_analysis_start", stream_id=stream_id, frames=len(frames))
+        logger.info(
+            "live_chunk_analysis_start", stream_id=stream_id, frames=len(frames)
+        )
 
         # Run all three analyses in parallel
         visual_task = asyncio.create_task(self._visual_moderation(frames))
-        ocr_task = asyncio.create_task(run_ocr(frames, max_frames=4, _client=self._client))
+        ocr_task = asyncio.create_task(
+            run_ocr(frames, max_frames=4, _client=self._client)
+        )
         face_task = asyncio.create_task(analyze_faces(frames, _client=self._client))
 
         visual_data, ocr_result, face_result = await asyncio.gather(
@@ -257,9 +261,9 @@ class LiveStreamModerator:
         # Compute highest severity
         highest: str | None = None
         for v in violations:
-            if highest is None or _SEVERITY_ORDER.get(v.severity, 0) > _SEVERITY_ORDER.get(
-                highest, 0
-            ):
+            if highest is None or _SEVERITY_ORDER.get(
+                v.severity, 0
+            ) > _SEVERITY_ORDER.get(highest, 0):
                 highest = v.severity
 
         overall_safe = len(violations) == 0

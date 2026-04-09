@@ -68,9 +68,13 @@ def upgrade() -> None:
         sa.Column("name", sa.String(255), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
-        sa.Column("is_default", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column(
+            "is_default", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
         sa.Column("rules", sa.JSON(), nullable=True),
-        sa.Column("default_action", sa.String(64), nullable=False, server_default="allow"),
+        sa.Column(
+            "default_action", sa.String(64), nullable=False, server_default="allow"
+        ),
         sa.Column(
             "owner_id",
             sa.Uuid(as_uuid=True),
@@ -235,7 +239,9 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.create_index("ix_moderation_results_video_id", "moderation_results", ["video_id"])
+    op.create_index(
+        "ix_moderation_results_video_id", "moderation_results", ["video_id"]
+    )
     op.create_index("ix_moderation_results_status", "moderation_results", ["status"])
 
     # ── 6. moderation_queue ────────────────────────────────────────────────────
@@ -304,7 +310,9 @@ def upgrade() -> None:
         sa.Column("category", sa.String(128), nullable=True),
         sa.Column("message", sa.Text(), nullable=False),
         sa.Column("frame_url", sa.String(1024), nullable=True),
-        sa.Column("is_dismissed", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column(
+            "is_dismissed", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
         sa.Column("tenant_id", sa.String(255), nullable=True),
         sa.Column(
             "created_at",
@@ -351,11 +359,15 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.create_index("ix_analytics_events_event_type", "analytics_events", ["event_type"])
+    op.create_index(
+        "ix_analytics_events_event_type", "analytics_events", ["event_type"]
+    )
     op.create_index("ix_analytics_events_video_id", "analytics_events", ["video_id"])
     op.create_index("ix_analytics_events_tenant_id", "analytics_events", ["tenant_id"])
     op.create_index("ix_analytics_events_category", "analytics_events", ["category"])
-    op.create_index("ix_analytics_events_event_date", "analytics_events", ["event_date"])
+    op.create_index(
+        "ix_analytics_events_event_date", "analytics_events", ["event_date"]
+    )
 
     # ── 9. webhook_endpoints ───────────────────────────────────────────────────
     op.create_table(
@@ -366,7 +378,9 @@ def upgrade() -> None:
         sa.Column("events", sa.JSON(), nullable=True),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("total_deliveries", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("failed_deliveries", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column(
+            "failed_deliveries", sa.Integer(), nullable=False, server_default="0"
+        ),
         sa.Column("last_delivery_at", sa.String(64), nullable=True),
         sa.Column("last_status_code", sa.Integer(), nullable=True),
         sa.Column(
@@ -390,7 +404,9 @@ def upgrade() -> None:
         ),
     )
     op.create_index("ix_webhook_endpoints_owner_id", "webhook_endpoints", ["owner_id"])
-    op.create_index("ix_webhook_endpoints_tenant_id", "webhook_endpoints", ["tenant_id"])
+    op.create_index(
+        "ix_webhook_endpoints_tenant_id", "webhook_endpoints", ["tenant_id"]
+    )
 
 
 def downgrade() -> None:

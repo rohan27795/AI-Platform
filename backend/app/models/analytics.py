@@ -28,8 +28,12 @@ class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
     video_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("videos.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
+    tenant_id: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )
     category: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     extra: Mapped[str | None] = mapped_column(String(1024), nullable=True)  # JSON
-    event_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)  # YYYY-MM-DD
+    event_date: Mapped[str] = mapped_column(
+        String(10), nullable=False, index=True
+    )  # YYYY-MM-DD

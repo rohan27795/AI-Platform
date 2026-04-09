@@ -43,11 +43,15 @@ def _ownership_filters(current_user, filter_user_id: uuid.UUID | None = None) ->
     """Return additional WHERE clauses to scope events by video ownership."""
     if current_user.role != UserRole.ADMIN:
         return [
-            AnalyticsEvent.video_id.in_(select(Video.id).where(Video.owner_id == current_user.id))
+            AnalyticsEvent.video_id.in_(
+                select(Video.id).where(Video.owner_id == current_user.id)
+            )
         ]
     if filter_user_id:
         return [
-            AnalyticsEvent.video_id.in_(select(Video.id).where(Video.owner_id == filter_user_id))
+            AnalyticsEvent.video_id.in_(
+                select(Video.id).where(Video.owner_id == filter_user_id)
+            )
         ]
     return []
 
@@ -64,7 +68,9 @@ async def get_summary(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
     redis: Annotated[aioredis.Redis, Depends(get_redis)],
-    user_id: uuid.UUID | None = Query(default=None, description="Admin only: filter by user"),  # noqa: B008
+    user_id: uuid.UUID | None = Query(
+        default=None, description="Admin only: filter by user"
+    ),  # noqa: B008
 ) -> AnalyticsSummary:
     is_admin = current_user.role == UserRole.ADMIN
     filter_user_id = user_id if is_admin else None
@@ -146,7 +152,9 @@ async def get_violations(
     db: Annotated[AsyncSession, Depends(get_db)],
     date_from: date | None = Query(default=None),  # noqa: B008
     date_to: date | None = Query(default=None),  # noqa: B008
-    user_id: uuid.UUID | None = Query(default=None, description="Admin only: filter by user"),  # noqa: B008
+    user_id: uuid.UUID | None = Query(
+        default=None, description="Admin only: filter by user"
+    ),  # noqa: B008
 ) -> ViolationsResponse:
     is_admin = current_user.role == UserRole.ADMIN
     today = date.today()
@@ -180,7 +188,9 @@ async def get_violations(
         .group_by(AnalyticsEvent.event_date)
         .order_by(AnalyticsEvent.event_date)
     )
-    time_series = [ViolationDataPoint(date=row.event_date, count=row.cnt) for row in ts_result]
+    time_series = [
+        ViolationDataPoint(date=row.event_date, count=row.cnt) for row in ts_result
+    ]
 
     # Category breakdown
     cat_result = await db.execute(

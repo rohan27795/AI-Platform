@@ -168,7 +168,9 @@ def _fail_job(job_id: str, error: str) -> None:
     """Mark the job as failed in the database without raising."""
     try:
         with sync_session() as db:
-            result = db.execute(select(ReportJob).where(ReportJob.id == uuid.UUID(job_id)))
+            result = db.execute(
+                select(ReportJob).where(ReportJob.id == uuid.UUID(job_id))
+            )
             job = result.scalar_one_or_none()
             if job:
                 job.status = ReportStatus.FAILED

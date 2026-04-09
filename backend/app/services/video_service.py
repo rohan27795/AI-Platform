@@ -42,7 +42,9 @@ from app.services.storage_service import StorageService
 logger = structlog.get_logger(__name__)
 
 
-def _build_video_response(video: Video, storage: StorageService | None = None) -> VideoResponse:
+def _build_video_response(
+    video: Video, storage: StorageService | None = None
+) -> VideoResponse:
     """Convert a Video ORM row to VideoResponse, injecting presigned GET URL when available."""
     tags: list[str] | None = None
     if video.tags:
@@ -338,4 +340,6 @@ class VideoService:
 
         cleanup_temp_frames_task.delay(str(video_id))
 
-        logger.info("video_soft_deleted", video_id=str(video_id), operator_id=str(operator_id))
+        logger.info(
+            "video_soft_deleted", video_id=str(video_id), operator_id=str(operator_id)
+        )
