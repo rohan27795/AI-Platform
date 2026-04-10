@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -48,38 +48,32 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { API_BASE_URL, API_V1 } from '@/lib/constants';
+import { getBrowserApiV1Root } from '@/lib/apiOrigin';
 import type { ApiKey, CreateApiKeyResponse } from '@/types/apiKey';
 
 // ── Static data ───────────────────────────────────────────────────────────────
 
-const BASE = `${API_BASE_URL}${API_V1}`;
-
-const METHOD_COLOURS: Record<string, string> = {
-  GET: 'text-green-600 border-green-500/40 bg-green-50 dark:bg-green-950/40',
-  POST: 'text-blue-600 border-blue-500/40 bg-blue-50 dark:bg-blue-950/40',
-  PUT: 'text-yellow-600 border-yellow-500/40 bg-yellow-50 dark:bg-yellow-950/40',
-  PATCH: 'text-orange-600 border-orange-500/40 bg-orange-50 dark:bg-orange-950/40',
-  DELETE: 'text-destructive border-destructive/40 bg-destructive/5',
-};
-
-const CODE_CURL = `# List your videos
-curl -X GET "${BASE}/videos" \\
+function buildCodeCurl(base: string): string {
+  return `# List your videos
+curl -X GET "${base}/videos" \\
   -H "Authorization: Bearer YOUR_API_KEY"
 
 # Get the moderation queue (pending items only)
-curl -X GET "${BASE}/moderation/queue?status=pending" \\
+curl -X GET "${base}/moderation/queue?status=pending" \\
   -H "Authorization: Bearer YOUR_API_KEY"
 
 # Submit a human review decision
-curl -X POST "${BASE}/moderation/{result_id}/review" \\
+curl -X POST "${base}/moderation/{result_id}/review" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"action":"approve","notes":"Content looks clean"}'`;
+}
 
-const CODE_PYTHON = `import requests
+function buildCodePython(base: string): string {
+  return `import requests
 
 API_KEY = "YOUR_API_KEY"
-BASE_URL = "${BASE}"
+BASE_URL = "${base}"
 
 headers = {
     "Authorization": f"Bearer {API_KEY}",
@@ -101,9 +95,11 @@ queue = requests.get(
 
 for item in queue["items"]:
     print(f"{item['video_title']}: {item['status']}")`;
+}
 
-const CODE_JAVASCRIPT = `const API_KEY = 'YOUR_API_KEY';
-const BASE_URL = '${BASE}';
+function buildCodeJavascript(base: string): string {
+  return `const API_KEY = 'YOUR_API_KEY';
+const BASE_URL = '${base}';
 
 const headers = {
   'Authorization': \`Bearer \${API_KEY}\`,
@@ -122,8 +118,10 @@ const queue = await fetch(\`\${BASE_URL}/moderation/queue?status=pending\`, { he
 queue.items.forEach((item) => {
   console.log(\`\${item.video_title}: \${item.status}\`);
 });`;
+}
 
-const CODE_GO = `package main
+function buildCodeGo(base: string): string {
+  return `package main
 
 import (
 	"encoding/json"
@@ -133,7 +131,7 @@ import (
 
 func main() {
 	const apiKey = "YOUR_API_KEY"
-	const baseURL = "${BASE}"
+	const baseURL = "${base}"
 
 	req, _ := http.NewRequest("GET", baseURL+"/videos", nil)
 	req.Header.Set("Authorization", "Bearer "+apiKey)
@@ -149,6 +147,15 @@ func main() {
 	json.NewDecoder(resp.Body).Decode(&result)
 	fmt.Println(result)
 }`;
+}
+
+const METHOD_COLOURS: Record<string, string> = {
+  GET: 'text-green-600 border-green-500/40 bg-green-50 dark:bg-green-950/40',
+  POST: 'text-blue-600 border-blue-500/40 bg-blue-50 dark:bg-blue-950/40',
+  PUT: 'text-yellow-600 border-yellow-500/40 bg-yellow-50 dark:bg-yellow-950/40',
+  PATCH: 'text-orange-600 border-orange-500/40 bg-orange-50 dark:bg-orange-950/40',
+  DELETE: 'text-destructive border-destructive/40 bg-destructive/5',
+};
 
 interface EndpointDef {
   method: string;
@@ -733,12 +740,22 @@ function ApiKeysTab({ onGenerateClick }: { onGenerateClick: () => void }) {
 function QuickStartTab({ onGenerateClick }: { onGenerateClick: () => void }) {
   const [lang, setLang] = useState<'curl' | 'python' | 'javascript' | 'go'>('curl');
 
-  const codeByLang = {
-    curl: CODE_CURL,
-    python: CODE_PYTHON,
-    javascript: CODE_JAVASCRIPT,
-    go: CODE_GO,
-  };
+  const apiRoot = useMemo(() => getBrowserApiV1Root(), []);
+  const displayBaseUrl = useMemo(() => {
+    if (API_BASE_URL) return API_BASE_URL;
+    if (typeof window !== 'undefined') return window.location.origin;
+    return '—';
+  }, []);
+
+  const codeByLang = useMemo(
+    () => ({
+      curl: buildCodeCurl(apiRoot),
+      python: buildCodePython(apiRoot),
+      javascript: buildCodeJavascript(apiRoot),
+      go: buildCodeGo(apiRoot),
+    }),
+    [apiRoot]
+  );
 
   return (
     <div className="space-y-8">
@@ -805,7 +822,7 @@ function QuickStartTab({ onGenerateClick }: { onGenerateClick: () => void }) {
           <CodeBlock code="Authorization: Bearer YOUR_API_KEY" />
           <div className="grid gap-3 text-sm sm:grid-cols-2">
             {[
-              { label: 'Base URL', value: API_BASE_URL || 'http://localhost:8000' },
+              { label: 'Base URL', value: displayBaseUrl },
               { label: 'API version prefix', value: API_V1 },
               { label: 'Content-Type', value: 'application/json' },
               { label: 'Transport', value: 'HTTPS only' },
@@ -892,11 +909,13 @@ function QuickStartTab({ onGenerateClick }: { onGenerateClick: () => void }) {
 // ── Endpoints Tab ─────────────────────────────────────────────────────────────
 
 function EndpointsTab() {
+  const apiRoot = useMemo(() => getBrowserApiV1Root(), []);
+
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
         All endpoints use base URL{' '}
-        <code className="text-xs bg-muted px-1 py-0.5 rounded">{BASE}</code>. Endpoints marked{' '}
+        <code className="text-xs bg-muted px-1 py-0.5 rounded">{apiRoot}</code>. Endpoints marked{' '}
         <Badge variant="secondary" className="text-xs">Required</Badge> need an{' '}
         <code className="text-xs bg-muted px-1 py-0.5 rounded">Authorization: Bearer</code> header.
       </p>
