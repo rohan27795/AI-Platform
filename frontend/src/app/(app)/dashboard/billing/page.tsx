@@ -104,6 +104,7 @@ export default function BillingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [portalLoading, setPortalLoading] = useState(false);
+  const [syncAttempted, setSyncAttempted] = useState(false);
 
   const subQ = useQuery({
     queryKey: ['billing', 'subscription'],
@@ -119,6 +120,34 @@ export default function BillingPage() {
     queryKey: ['billing', 'payments'],
     queryFn: () => apiClient.get<BillingPaymentList>('/billing/payments?skip=0&limit=50'),
   });
+
+  const planKey = subQ.data?.plan_key ?? 'free';
+  const isOnPaidPlan = PAID_PLANS.includes(planKey);
+
+  // Auto-backfill payment history from Stripe once when a paid user has no records
+  // (handles the case where the webhook was configured after the initial payment)
+  useEffect(() => {
+    if (
+      !syncAttempted &&
+      isOnPaidPlan &&
+      !payQ.isLoading &&
+      !payQ.isFetching &&
+      !payQ.isError &&
+      payQ.data?.items.length === 0
+    ) {
+      setSyncAttempted(true);
+      apiClient
+        .post<{ synced: number }>('/billing/sync-payments')
+        .then((res) => {
+          if (res.synced > 0) {
+            queryClient.invalidateQueries({ queryKey: ['billing', 'payments'] });
+          }
+        })
+        .catch(() => {
+          // Best-effort — silently skip if Stripe is unreachable
+        });
+    }
+  }, [isOnPaidPlan, payQ.isLoading, payQ.isFetching, payQ.isError, payQ.data, syncAttempted, queryClient]);
 
   const onDownload = async (id: string) => {
     try {
@@ -141,8 +170,6 @@ export default function BillingPage() {
     }
   };
 
-  const planKey = subQ.data?.plan_key ?? 'free';
-  const isOnPaidPlan = PAID_PLANS.includes(planKey);
   const isOnFreePlan = !subQ.isLoading && planKey === 'free';
 
   return (

@@ -109,7 +109,7 @@ async def list_queue(
                 # Justification fields from ModerationResult
                 ai_summary=mr.summary if mr else None,
                 overall_confidence=mr.overall_confidence if mr else None,
-                violations=mr.violations if mr else [],
+                violations=(mr.violations or []) if mr else [],
                 ai_model=mr.ai_model if mr else None,
             )
         )

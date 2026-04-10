@@ -29,6 +29,7 @@ from app.services.billing_service import (
     get_subscription_view,
     get_user_payment,
     list_user_payments,
+    sync_payments_from_stripe,
     sync_subscription_from_customer,
 )
 
@@ -164,6 +165,29 @@ async def create_portal(
         ) from exc
 
     return PortalSessionResponse(portal_url=portal_url)
+
+
+@router.post(
+    "/sync-payments",
+    status_code=status.HTTP_200_OK,
+    summary="Backfill payment history from Stripe (idempotent)",
+)
+async def sync_payments(
+    current_user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict:
+    """Pull all paid Stripe invoices for the current customer and create any missing BillingPayment records.
+    Safe to call multiple times — skips already-recorded invoices.
+    """
+    try:
+        created = await sync_payments_from_stripe(db, current_user)
+    except Exception as exc:
+        logger.error("stripe_sync_payments_error", error=str(exc), user_id=str(current_user.id))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not sync payments from Stripe.",
+        ) from exc
+    return {"synced": created}
 
 
 @router.post(

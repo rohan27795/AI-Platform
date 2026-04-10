@@ -604,6 +604,39 @@ async def handle_payment_failed(db: AsyncSession, stripe_invoice: Any) -> None:
     )
 
 
+async def sync_payments_from_stripe(db: AsyncSession, user: User) -> int:
+    """Fetch all paid Stripe invoices for this customer and create any missing BillingPayment records.
+
+    Idempotent — skips invoices already recorded by invoice_number.
+    Returns the number of new records created.
+    """
+    sub = await ensure_default_subscription(db, user.id)
+    if not sub.stripe_customer_id:
+        logger.info("sync_payments_no_customer", user_id=str(user.id))
+        return 0
+
+    stripe = _get_stripe()
+    invoices = stripe.Invoice.list(
+        customer=sub.stripe_customer_id,
+        status="paid",
+        limit=100,
+    )
+
+    created = 0
+    for invoice in invoices.data:
+        invoice_number = getattr(invoice, "number", None) or invoice.id
+        existing = await db.scalar(
+            select(BillingPayment).where(BillingPayment.invoice_number == invoice_number)
+        )
+        if existing:
+            continue
+        await record_payment_from_invoice(db, invoice)
+        created += 1
+
+    logger.info("stripe_payments_synced", user_id=str(user.id), created=created)
+    return created
+
+
 async def sync_subscription_from_customer(db: AsyncSession, user: User) -> dict[str, Any]:
     """Pull the latest active subscription from Stripe and update the DB.
 
