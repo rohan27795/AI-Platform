@@ -32,7 +32,6 @@ from app.core.exceptions import NotFoundError
 from app.dependencies import get_db
 from app.models.report import ReportStatus
 from app.schemas.report import (
-    ReportDownloadUrlResponse,
     ReportGenerateRequest,
     ReportJobListResponse,
     ReportJobResponse,
