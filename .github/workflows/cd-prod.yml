@@ -22,6 +22,10 @@ env:
   ECS_CLUSTER: vidshieldai-cluster-prod
   ECS_BACKEND_SERVICE: vidshield-prod-api
   ECS_WORKER_SERVICE: vidshield-prod-worker
+  ECS_FRONTEND_SERVICE: vidshield-prod-frontend
+  TASK_DEF_API: vidshield-prod-api
+  TASK_DEF_WORKER: vidshield-prod-worker
+  TASK_DEF_FRONTEND: vidshield-prod-frontend
 
 permissions:
   contents: read
@@ -105,19 +109,98 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Force new deployment — Backend API
+      # ── Register new task definitions with the updated image tags ─────────────
+      - name: Register new task def — Backend API
+        id: register-api
+        run: |
+          CURRENT=$(aws ecs describe-task-definition \
+            --task-definition ${{ env.TASK_DEF_API }} \
+            --query 'taskDefinition' --output json)
+          NEW_TD=$(echo "$CURRENT" | python3 -c "
+          import json, sys
+          td = json.load(sys.stdin)
+          for c in td['containerDefinitions']:
+              if 'vidshieldai-backend-prod' in c['image']:
+                  c['image'] = c['image'].rsplit(':', 1)[0] + ':${{ env.IMAGE_TAG }}'
+          for key in ['taskDefinitionArn','revision','status','requiresAttributes',
+                      'compatibilities','registeredAt','registeredBy','deregisteredAt']:
+              td.pop(key, None)
+          print(json.dumps(td))
+          ")
+          NEW_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "$NEW_TD" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "arn=$NEW_ARN" >> "$GITHUB_OUTPUT"
+
+      - name: Register new task def — Worker
+        id: register-worker
+        run: |
+          CURRENT=$(aws ecs describe-task-definition \
+            --task-definition ${{ env.TASK_DEF_WORKER }} \
+            --query 'taskDefinition' --output json)
+          NEW_TD=$(echo "$CURRENT" | python3 -c "
+          import json, sys
+          td = json.load(sys.stdin)
+          for c in td['containerDefinitions']:
+              if 'vidshieldai-agent-prod' in c['image']:
+                  c['image'] = c['image'].rsplit(':', 1)[0] + ':${{ env.IMAGE_TAG }}'
+          for key in ['taskDefinitionArn','revision','status','requiresAttributes',
+                      'compatibilities','registeredAt','registeredBy','deregisteredAt']:
+              td.pop(key, None)
+          print(json.dumps(td))
+          ")
+          NEW_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "$NEW_TD" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "arn=$NEW_ARN" >> "$GITHUB_OUTPUT"
+
+      - name: Register new task def — Frontend
+        id: register-frontend
+        run: |
+          CURRENT=$(aws ecs describe-task-definition \
+            --task-definition ${{ env.TASK_DEF_FRONTEND }} \
+            --query 'taskDefinition' --output json)
+          NEW_TD=$(echo "$CURRENT" | python3 -c "
+          import json, sys
+          td = json.load(sys.stdin)
+          for c in td['containerDefinitions']:
+              if 'vidshieldai-frontend-prod' in c['image']:
+                  c['image'] = c['image'].rsplit(':', 1)[0] + ':${{ env.IMAGE_TAG }}'
+          for key in ['taskDefinitionArn','revision','status','requiresAttributes',
+                      'compatibilities','registeredAt','registeredBy','deregisteredAt']:
+              td.pop(key, None)
+          print(json.dumps(td))
+          ")
+          NEW_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "$NEW_TD" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "arn=$NEW_ARN" >> "$GITHUB_OUTPUT"
+
+      # ── Update services to use the new task definitions ───────────────────────
+      - name: Deploy — Backend API
         run: |
           aws ecs update-service \
             --cluster ${{ env.ECS_CLUSTER }} \
             --service ${{ env.ECS_BACKEND_SERVICE }} \
+            --task-definition ${{ steps.register-api.outputs.arn }} \
             --force-new-deployment \
             --region ${{ env.AWS_REGION }}
 
-      - name: Force new deployment — Worker
+      - name: Deploy — Worker
         run: |
           aws ecs update-service \
             --cluster ${{ env.ECS_CLUSTER }} \
             --service ${{ env.ECS_WORKER_SERVICE }} \
+            --task-definition ${{ steps.register-worker.outputs.arn }} \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Deploy — Frontend
+        run: |
+          aws ecs update-service \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --service ${{ env.ECS_FRONTEND_SERVICE }} \
+            --task-definition ${{ steps.register-frontend.outputs.arn }} \
             --force-new-deployment \
             --region ${{ env.AWS_REGION }}
 
