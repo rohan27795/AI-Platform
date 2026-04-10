@@ -2,10 +2,11 @@
 // Server-side rewrites only: where the Next.js server forwards /api/v1/*. Use API_UPSTREAM_URL when
 // NEXT_PUBLIC_API_URL is "" (browser uses same-origin /api/v1) but the backend has a different URL
 // inside Docker/ECS (e.g. http://backend:8000 or internal ALB DNS).
-const apiUpstreamUrl =
+const rawUpstream =
   process.env.API_UPSTREAM_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   'http://localhost:8000';
+const apiUpstreamUrl = String(rawUpstream).replace(/\/+$/, '');
 
 const nextConfig = {
   output: 'standalone',

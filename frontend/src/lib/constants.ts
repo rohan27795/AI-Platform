@@ -1,14 +1,45 @@
-// Empty string = relative paths (same origin). Falls back to localhost:8000
-// only when the env var is completely absent (not set to "").
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL !== undefined
-    ? process.env.NEXT_PUBLIC_API_URL
-    : 'http://localhost:8000';
+const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV ?? 'development';
 
-export const WS_URL =
-  process.env.NEXT_PUBLIC_WS_URL !== undefined
-    ? process.env.NEXT_PUBLIC_WS_URL
-    : 'http://localhost:8000';
+function isLocalhostUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  } catch {
+    return /localhost|127\.0\.0\.1/.test(url);
+  }
+}
+
+/**
+ * Browser API base (no /api/v1 suffix).
+ * - "" = same-origin `/api/v1/...` (required behind ALB path routing or Next rewrites).
+ * - Never use localhost in production builds: browsers would call the end-user's machine.
+ */
+function resolveApiBaseUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_API_URL;
+  if (raw === '') return '';
+  if (raw !== undefined && raw !== '') {
+    if (APP_ENV === 'production' && isLocalhostUrl(raw)) {
+      return '';
+    }
+    return raw;
+  }
+  return APP_ENV === 'production' ? '' : 'http://localhost:8000';
+}
+
+function resolveWsUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_WS_URL;
+  if (raw === '') return '';
+  if (raw !== undefined && raw !== '') {
+    if (APP_ENV === 'production' && isLocalhostUrl(raw)) {
+      return '';
+    }
+    return raw;
+  }
+  return APP_ENV === 'production' ? '' : 'http://localhost:8000';
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
+export const WS_URL = resolveWsUrl();
 
 export const API_V1 = '/api/v1';
 

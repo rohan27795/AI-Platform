@@ -3,9 +3,17 @@ import { WS_URL } from '@/lib/constants';
 
 let socket: Socket | null = null;
 
+function socketOrigin(): string | undefined {
+  const w = WS_URL.trim();
+  if (w) return w;
+  if (typeof window !== 'undefined') return window.location.origin;
+  return undefined;
+}
+
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io(WS_URL, {
+    const origin = socketOrigin();
+    socket = io(origin, {
       autoConnect: false,
       reconnection: true,
       reconnectionAttempts: 5,

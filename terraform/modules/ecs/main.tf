@@ -270,7 +270,8 @@ resource "aws_lb_listener_rule" "api" {
 
   condition {
     path_pattern {
-      values = ["/api/*", "/health", "/docs", "/redoc", "/openapi.json"]
+      # Socket.IO attaches under /socket.io/ on the API service (same ASGI app as FastAPI).
+      values = ["/api/*", "/health", "/docs", "/redoc", "/openapi.json", "/socket.io*"]
     }
   }
 }
@@ -418,10 +419,11 @@ resource "aws_ecs_task_definition" "frontend" {
         { containerPort = 3000, protocol = "tcp" }
       ]
 
+      # NEXT_PUBLIC_* is baked at Docker build time; runtime env here is for ops clarity only.
       environment = [
         { name = "NEXT_PUBLIC_APP_ENV", value = var.environment },
         { name = "NEXT_PUBLIC_MOCK_API", value = "false" },
-        { name = "NEXT_PUBLIC_API_URL", value = "http://${aws_lb.this.dns_name}" },
+        { name = "NEXT_PUBLIC_API_URL", value = "" },
       ]
 
       logConfiguration = {
