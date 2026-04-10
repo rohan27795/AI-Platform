@@ -27,12 +27,18 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = ""
 
     @model_validator(mode="after")
-    def _derive_celery_urls(self) -> "Settings":
-        """Derive Celery broker/backend from REDIS_URL when not explicitly set.
+    def _derive_urls(self) -> "Settings":
+        """Derive Celery and sync DB URLs from injected base URLs.
 
-        This ensures that injecting only REDIS_URL (e.g. from Secrets Manager)
-        is sufficient — Celery will use the same Redis instance on db 1 and 2.
+        Injecting only DATABASE_URL and REDIS_URL (e.g. from Secrets Manager)
+        is sufficient — sync and Celery URLs are derived automatically.
         """
+        # Derive DATABASE_URL_SYNC from DATABASE_URL when still at default
+        if "asyncpg" in self.DATABASE_URL and "localhost" in self.DATABASE_URL_SYNC:
+            self.DATABASE_URL_SYNC = self.DATABASE_URL.replace(
+                "postgresql+asyncpg", "postgresql+psycopg2"
+            )
+        # Derive Celery broker/backend from REDIS_URL
         base = self.REDIS_URL.rsplit("/", 1)[0]  # strip db number
         if not self.CELERY_BROKER_URL:
             self.CELERY_BROKER_URL = f"{base}/1"
