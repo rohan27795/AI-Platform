@@ -17,7 +17,11 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import setup_logging
-from app.core.middleware import DataWrapperMiddleware, RateLimitMiddleware, RequestContextMiddleware
+from app.core.middleware import (
+    DataWrapperMiddleware,
+    RateLimitMiddleware,
+    RequestContextMiddleware,
+)
 
 
 @asynccontextmanager

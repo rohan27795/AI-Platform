@@ -194,6 +194,10 @@ class OrchestratorAgent(BaseAgent):
         transcript = getattr(response, "text", "") or ""
         segments = getattr(response, "segments", []) or []
         return transcript, [
-            {"start": s.get("start", 0), "end": s.get("end", 0), "text": s.get("text", "")}
+            {
+                "start": s.get("start", 0),
+                "end": s.get("end", 0),
+                "text": s.get("text", ""),
+            }
             for s in (segments if isinstance(segments, list) else [])
         ]

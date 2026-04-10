@@ -117,6 +117,13 @@ async def run_ocr(
             ],
         )
         raw = response.choices[0].message.content or "{}"
+        # Strip markdown code fences that GPT-4o sometimes adds
+        raw = raw.strip()
+        if raw.startswith("```"):
+            lines = raw.splitlines()
+            inner = [line for line in lines[1:] if line.strip() != "```"]
+            raw = "\n".join(inner).strip()
+        raw = raw or "{}"
         data = json.loads(raw)
         result = OCRResult(
             texts=data.get("texts", []),

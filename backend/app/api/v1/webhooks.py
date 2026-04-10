@@ -120,7 +120,11 @@ async def get_webhook(
 # ── PUT /webhooks/{id} ────────────────────────────────────────────────────────
 
 
-@router.put("/{endpoint_id}", response_model=WebhookResponse, summary="Update a webhook endpoint")
+@router.put(
+    "/{endpoint_id}",
+    response_model=WebhookResponse,
+    summary="Update a webhook endpoint",
+)
 async def update_webhook(
     endpoint_id: uuid.UUID,
     body: WebhookUpdate,
@@ -209,7 +213,11 @@ async def test_webhook(
         if response.status_code >= 400:
             endpoint.failed_deliveries += 1
 
-        logger.info("webhook_test_sent", endpoint_id=str(endpoint_id), status=response.status_code)
+        logger.info(
+            "webhook_test_sent",
+            endpoint_id=str(endpoint_id),
+            status=response.status_code,
+        )
         return MessageResponse(message=f"Test payload delivered. HTTP {response.status_code}.")
 
     except httpx.RequestError as exc:

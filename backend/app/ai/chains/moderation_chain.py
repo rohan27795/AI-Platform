@@ -157,7 +157,7 @@ async def run_moderation_chain(
         policy_rules=policy_str,
         violations=violations_str,
         scene_summary=scene_str,
-        transcript_excerpt=transcript_excerpt[:1000] if transcript_excerpt else "(none)",
+        transcript_excerpt=(transcript_excerpt[:1000] if transcript_excerpt else "(none)"),
     )
 
     messages = [

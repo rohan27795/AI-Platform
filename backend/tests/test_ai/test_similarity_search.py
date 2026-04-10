@@ -38,7 +38,11 @@ _EMBEDDING = [0.1, 0.2, 0.3]
 
 def test_query_similar_happy_path():
     matches = [
-        {"id": "v1", "score": 0.95, "metadata": {"video_id": "abc", "category": "violence"}},
+        {
+            "id": "v1",
+            "score": 0.95,
+            "metadata": {"video_id": "abc", "category": "violence"},
+        },
         {"id": "v2", "score": 0.87, "metadata": {"video_id": "def"}},
     ]
     index = _mock_index(query_response=_fake_query_response(matches))

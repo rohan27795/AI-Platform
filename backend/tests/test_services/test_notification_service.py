@@ -61,7 +61,8 @@ class TestListWebhooks:
         with (
             patch("app.services.notification_service.WebhookResponse") as MockResp,
             patch(
-                "app.services.notification_service.WebhookListResponse", return_value=mock_list_resp
+                "app.services.notification_service.WebhookListResponse",
+                return_value=mock_list_resp,
             ),
         ):
             MockResp.model_validate.return_value = MagicMock()
@@ -90,7 +91,10 @@ class TestCreateWebhook:
         body.is_active = True
 
         with (
-            patch("app.services.notification_service.WebhookEndpoint", return_value=endpoint),
+            patch(
+                "app.services.notification_service.WebhookEndpoint",
+                return_value=endpoint,
+            ),
             patch("app.services.notification_service.WebhookResponse") as MockResp,
         ):
             MockResp.model_validate.return_value = MagicMock()
@@ -184,7 +188,10 @@ class TestTestWebhook:
         mock_http.__aenter__ = AsyncMock(return_value=mock_http)
         mock_http.__aexit__ = AsyncMock(return_value=False)
 
-        with patch("app.services.notification_service.httpx.AsyncClient", return_value=mock_http):
+        with patch(
+            "app.services.notification_service.httpx.AsyncClient",
+            return_value=mock_http,
+        ):
             service = NotificationService(db=db)
             result = await service.test_webhook(_ENDPOINT_ID)
 
@@ -205,7 +212,10 @@ class TestTestWebhook:
         mock_http.__aenter__ = AsyncMock(return_value=mock_http)
         mock_http.__aexit__ = AsyncMock(return_value=False)
 
-        with patch("app.services.notification_service.httpx.AsyncClient", return_value=mock_http):
+        with patch(
+            "app.services.notification_service.httpx.AsyncClient",
+            return_value=mock_http,
+        ):
             service = NotificationService(db=db)
             result = await service.test_webhook(_ENDPOINT_ID)
 

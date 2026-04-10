@@ -149,7 +149,11 @@ def send_whatsapp_notification_task(
 
     extra = extra or {}
     svc = WhatsAppService()
-    logger.info("send_whatsapp_task_start", notification_id=notification_id, event_type=event_type)
+    logger.info(
+        "send_whatsapp_task_start",
+        notification_id=notification_id,
+        event_type=event_type,
+    )
 
     try:
         result: dict[str, Any]
@@ -317,7 +321,11 @@ def process_notification_batch_task(
     """
     from sqlalchemy import and_
 
-    from app.models.notification import Notification, NotificationChannel, NotificationStatus
+    from app.models.notification import (
+        Notification,
+        NotificationChannel,
+        NotificationStatus,
+    )
 
     logger.info(
         "batch_notification_task_start",

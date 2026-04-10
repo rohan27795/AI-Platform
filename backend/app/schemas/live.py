@@ -55,10 +55,15 @@ class FrameSubmitRequest(BaseModel):
     """Payload the browser sends when submitting a batch of captured frames."""
 
     frames: list[str] = Field(
-        ..., min_length=1, max_length=10, description="Base64-encoded JPEG frames (1-10)"
+        ...,
+        min_length=1,
+        max_length=10,
+        description="Base64-encoded JPEG frames (1-10)",
     )
     transcript_hint: str = Field(
-        default="", max_length=500, description="Optional short speech transcript for this chunk"
+        default="",
+        max_length=500,
+        description="Optional short speech transcript for this chunk",
     )
 
 

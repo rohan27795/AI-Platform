@@ -64,10 +64,18 @@ async def client(db_session, redis_client):
     app.dependency_overrides[get_db] = _get_db
     app.dependency_overrides[get_redis] = _get_redis
 
+    # Patch the module-level Redis singleton used by RateLimitMiddleware so that
+    # rate limit counters are isolated per test (fresh fakeredis instance each time).
+    import app.dependencies as _deps
+
+    _original_redis = _deps._redis
+    _deps._redis = redis_client
+
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
     app.dependency_overrides.clear()
+    _deps._redis = _original_redis
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -81,9 +89,13 @@ async def admin_token(client: AsyncClient, db_session: AsyncSession) -> str:
 
     resp = await client.post(
         "/api/v1/auth/register",
-        json={"email": "testadmin@vidshield.ai", "password": "adminpass123"},
+        json={
+            "name": "Test Admin",
+            "email": "testadmin@vidshield.ai",
+            "password": "adminpass123",
+        },
     )
-    user_id = uuid.UUID(resp.json()["user"]["id"])
+    user_id = uuid.UUID(resp.json()["data"]["user"]["id"])
 
     await db_session.execute(update(User).where(User.id == user_id).values(role=UserRole.ADMIN))
     await db_session.commit()
@@ -94,4 +106,4 @@ async def admin_token(client: AsyncClient, db_session: AsyncSession) -> str:
         "/api/v1/auth/login",
         json={"email": "testadmin@vidshield.ai", "password": "adminpass123"},
     )
-    return login.json()["access_token"]
+    return login.json()["data"]["access_token"]

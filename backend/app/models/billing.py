@@ -6,7 +6,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -14,7 +14,8 @@ from app.models.base import Base, TimestampMixin, UUIDMixin
 
 class SubscriptionPlan(str, enum.Enum):
     FREE = "free"
-    PRO = "pro"
+    STARTER = "starter"
+    GROWTH = "growth"
     ENTERPRISE = "enterprise"
 
 
@@ -22,6 +23,7 @@ class SubscriptionStatus(str, enum.Enum):
     ACTIVE = "active"
     CANCELED = "canceled"
     TRIALING = "trialing"
+    PAST_DUE = "past_due"
 
 
 class PaymentStatus(str, enum.Enum):
@@ -31,7 +33,7 @@ class PaymentStatus(str, enum.Enum):
 
 
 class UserSubscription(Base, UUIDMixin, TimestampMixin):
-    """One row per portal user (synthetic until a payment provider is integrated)."""
+    """One row per portal user — tracks Stripe plan and customer reference."""
 
     __tablename__ = "user_subscriptions"
 
@@ -52,6 +54,9 @@ class UserSubscription(Base, UUIDMixin, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     external_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    stripe_customer_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    __table_args__ = (Index("ix_user_subscriptions_stripe_customer_id", "stripe_customer_id"),)
 
 
 class BillingPayment(Base, UUIDMixin, TimestampMixin):

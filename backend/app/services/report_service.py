@@ -25,7 +25,11 @@ from app.models.moderation import ModerationResult
 from app.models.report import ReportJob, ReportStatus, ReportTemplate, ReportType
 from app.models.user import User
 from app.models.video import Video
-from app.schemas.report import ReportFilters, ReportGenerateRequest, ReportTemplateCreate
+from app.schemas.report import (
+    ReportFilters,
+    ReportGenerateRequest,
+    ReportTemplateCreate,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -309,7 +313,15 @@ async def _moderation_summary(
     if rf.date_to:
         base.append(
             ModerationResult.created_at
-            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+            <= datetime(
+                rf.date_to.year,
+                rf.date_to.month,
+                rf.date_to.day,
+                23,
+                59,
+                59,
+                tzinfo=UTC,
+            )
         )
 
     total = await db.scalar(select(func.count(ModerationResult.id)).where(*base)) or 0
@@ -380,7 +392,15 @@ async def _video_activity(
     if rf.date_to:
         base.append(
             Video.created_at
-            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+            <= datetime(
+                rf.date_to.year,
+                rf.date_to.month,
+                rf.date_to.day,
+                23,
+                59,
+                59,
+                tzinfo=UTC,
+            )
         )
     if rf.statuses:
         base.append(Video.status.in_(rf.statuses))
@@ -443,7 +463,15 @@ async def _user_activity(
     if rf.date_to:
         base.append(
             User.created_at
-            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+            <= datetime(
+                rf.date_to.year,
+                rf.date_to.month,
+                rf.date_to.day,
+                23,
+                59,
+                59,
+                tzinfo=UTC,
+            )
         )
 
     total = await db.scalar(select(func.count(User.id)).where(*base)) or 0
@@ -491,7 +519,15 @@ async def _agent_performance(
     if rf.date_to:
         base.append(
             AgentAuditLog.created_at
-            <= datetime(rf.date_to.year, rf.date_to.month, rf.date_to.day, 23, 59, 59, tzinfo=UTC)
+            <= datetime(
+                rf.date_to.year,
+                rf.date_to.month,
+                rf.date_to.day,
+                23,
+                59,
+                59,
+                tzinfo=UTC,
+            )
         )
 
     total = await db.scalar(select(func.count(AgentAuditLog.id)).where(*base)) or 0

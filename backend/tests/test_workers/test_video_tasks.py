@@ -75,7 +75,13 @@ class TestTranscribeAudioTask:
     @patch("app.workers.video_tasks.tempfile.mkstemp", return_value=(0, "/tmp/fake.mp4"))
     @patch("app.workers.video_tasks.os.close")
     def test_happy_path(
-        self, mock_close, mock_mkstemp, mock_unlink, mock_exists, mock_run, mock_s3_client
+        self,
+        mock_close,
+        mock_mkstemp,
+        mock_unlink,
+        mock_exists,
+        mock_run,
+        mock_s3_client,
     ):
         transcript_result = MagicMock()
         transcript_result.text = "Hello world."
@@ -160,7 +166,13 @@ class TestGenerateThumbnailTask:
     @patch("app.workers.video_tasks.os.path.exists", return_value=True)
     @patch("app.workers.video_tasks.os.unlink")
     def test_ffmpeg_failure_returns_none(
-        self, mock_unlink, mock_exists, mock_close, mock_mkstemp, mock_subprocess, mock_s3_client
+        self,
+        mock_unlink,
+        mock_exists,
+        mock_close,
+        mock_mkstemp,
+        mock_subprocess,
+        mock_s3_client,
     ):
         mock_subprocess.return_value = MagicMock(returncode=1, stderr=b"error")
         mock_s3 = MagicMock()
@@ -295,8 +307,18 @@ class TestProcessVideo:
         mock_thumbnail,
         mock_pipeline,
     ):
-        mock_frames.return_value = {"frames": [], "timestamps": [], "fps": 25.0, "duration": 5.0}
-        mock_transcribe.return_value = {"text": "", "segments": [], "language": "en", "error": None}
+        mock_frames.return_value = {
+            "frames": [],
+            "timestamps": [],
+            "fps": 25.0,
+            "duration": 5.0,
+        }
+        mock_transcribe.return_value = {
+            "text": "",
+            "segments": [],
+            "language": "en",
+            "error": None,
+        }
         mock_thumbnail.side_effect = Exception("S3 upload failed")
         mock_pipeline.return_value = {"decision": "approved", "confidence": 0.8}
 

@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,8 +23,22 @@ class Settings(BaseSettings):
 
     # ── Redis ────────────────────────────────────────────────
     REDIS_URL: str = "redis://localhost:6379/0"
-    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+    CELERY_BROKER_URL: str = ""
+    CELERY_RESULT_BACKEND: str = ""
+
+    @model_validator(mode="after")
+    def _derive_celery_urls(self) -> "Settings":
+        """Derive Celery broker/backend from REDIS_URL when not explicitly set.
+
+        This ensures that injecting only REDIS_URL (e.g. from Secrets Manager)
+        is sufficient — Celery will use the same Redis instance on db 1 and 2.
+        """
+        base = self.REDIS_URL.rsplit("/", 1)[0]  # strip db number
+        if not self.CELERY_BROKER_URL:
+            self.CELERY_BROKER_URL = f"{base}/1"
+        if not self.CELERY_RESULT_BACKEND:
+            self.CELERY_RESULT_BACKEND = f"{base}/2"
+        return self
 
     # ── Auth / JWT ───────────────────────────────────────────
     SECRET_KEY: str = "change-me-in-production-at-least-32-chars"
@@ -60,13 +75,22 @@ class Settings(BaseSettings):
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_WHATSAPP_NUMBER: str = "whatsapp:+14155238886"
 
-    # ── Sentry ───────────────────────────────────────────────
+    # -- Stripe ----------------------------------------------------
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_PUBLISHABLE_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_STARTER_PRICE_ID: str = ""
+    STRIPE_GROWTH_PRICE_ID: str = ""
+    STRIPE_SUCCESS_URL: str = "http://localhost:3000/dashboard/billing?success=true"
+    STRIPE_CANCEL_URL: str = "http://localhost:3000/dashboard/billing?canceled=true"
+
+    # ── Sentry ───────────────────────────────────────────────────────────────
     SENTRY_DSN: str = ""
 
-    # ── CORS ─────────────────────────────────────────────────
+    # ── CORS ─────────────────────────────────────────────────────────────────
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:3001"]
 
-    # ── Pagination ───────────────────────────────────────────
+    # ── Pagination ───────────────────────────────────────────────────────────
     DEFAULT_PAGE_SIZE: int = 20
     MAX_PAGE_SIZE: int = 100
 

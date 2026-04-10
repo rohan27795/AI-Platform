@@ -38,7 +38,10 @@ class ModerationResult(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "moderation_results"
 
     video_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("videos.id", ondelete="CASCADE"), unique=True, nullable=False, index=True
+        ForeignKey("videos.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+        index=True,
     )
     status: Mapped[ModerationStatus] = mapped_column(
         Enum(ModerationStatus, name="moderation_status_enum", native_enum=False),

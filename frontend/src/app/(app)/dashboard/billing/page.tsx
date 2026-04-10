@@ -1,8 +1,21 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { CreditCard, Download, FileText, Loader2, Receipt } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CreditCard,
+  Download,
+  FileText,
+  Loader2,
+  Receipt,
+  Settings,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +24,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { downloadBillingInvoice } from '@/lib/billingInvoice';
 import { apiClient } from '@/lib/api';
-import type { BillingPaymentList, SubscriptionView } from '@/types/billing';
+import { ROUTES } from '@/lib/constants';
+import type {
+  BillingPaymentList,
+  PortalSessionResponse,
+  SubscriptionView,
+} from '@/types/billing';
 
 function formatMoney(cents: number, currency: string) {
   return new Intl.NumberFormat(undefined, {
@@ -20,11 +38,82 @@ function formatMoney(cents: number, currency: string) {
   }).format(cents / 100);
 }
 
+const PAID_PLANS = ['starter', 'growth'];
+
+function BillingBanners({
+  onSuccess,
+}: {
+  onSuccess: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  useEffect(() => {
+    const success = searchParams.get('success');
+    const canceled = searchParams.get('canceled');
+    if (success === 'true') {
+      // Sync subscription from Stripe immediately (webhooks can't reach localhost)
+      apiClient
+        .post<SubscriptionView>('/billing/sync')
+        .then(() => {
+          onSuccess();
+          toast.success('Payment successful! Your plan has been updated.');
+        })
+        .catch(() => {
+          toast.success('Payment successful! Refreshing your plan...');
+          onSuccess();
+        });
+      router.replace('/dashboard/billing');
+    } else if (canceled === 'true') {
+      toast.info('Checkout canceled — no charge was made.');
+      router.replace('/dashboard/billing');
+    }
+  }, [searchParams, router, onSuccess]);
+
+  return null;
+}
+
+/** Upgrade banner shown to free-plan users */
+function UpgradeBanner() {
+  return (
+    <div className="rounded-xl border border-primary/30 bg-primary/5 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+      <div className="rounded-lg bg-primary/10 p-3 shrink-0">
+        <Sparkles className="h-6 w-6 text-primary" />
+      </div>
+      <div className="flex-1 space-y-1">
+        <p className="font-semibold text-sm">You&apos;re on the Free plan</p>
+        <p className="text-sm text-muted-foreground">
+          Unlock GPT-4o vision analysis, live stream moderation, unlimited videos, and more.
+          Paid plans start at <strong>$299/mo</strong> with a{' '}
+          <strong>14-day free trial</strong> — no credit card required.
+        </p>
+      </div>
+      <div className="flex gap-2 shrink-0">
+        <Button asChild size="sm" className="gap-1.5">
+          <Link href={ROUTES.pricing}>
+            <Zap className="h-3.5 w-3.5" />
+            See Plans
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function BillingPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [portalLoading, setPortalLoading] = useState(false);
+
   const subQ = useQuery({
     queryKey: ['billing', 'subscription'],
     queryFn: () => apiClient.get<SubscriptionView>('/billing/subscription'),
   });
+
+  const handleSyncSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ['billing', 'subscription'] });
+    queryClient.invalidateQueries({ queryKey: ['billing', 'payments'] });
+  };
 
   const payQ = useQuery({
     queryKey: ['billing', 'payments'],
@@ -40,8 +129,28 @@ export default function BillingPage() {
     }
   };
 
+  const handleManageBilling = async () => {
+    setPortalLoading(true);
+    try {
+      const resp = await apiClient.post<PortalSessionResponse>('/billing/portal');
+      window.location.href = resp.portal_url;
+    } catch {
+      toast.error('Could not open billing portal. Please try again.');
+    } finally {
+      setPortalLoading(false);
+    }
+  };
+
+  const planKey = subQ.data?.plan_key ?? 'free';
+  const isOnPaidPlan = PAID_PLANS.includes(planKey);
+  const isOnFreePlan = !subQ.isLoading && planKey === 'free';
+
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <Suspense fallback={null}>
+        <BillingBanners onSuccess={handleSyncSuccess} />
+      </Suspense>
+
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -49,15 +158,48 @@ export default function BillingPage() {
         </p>
       </div>
 
+      {/* Upgrade banner — free users only */}
+      {isOnFreePlan && <UpgradeBanner />}
+
+      {/* Current plan card */}
       <Card>
         <CardHeader className="flex flex-row items-start gap-3 space-y-0">
           <div className="rounded-lg border bg-muted/40 p-2">
             <CreditCard className="h-5 w-5 text-primary" />
           </div>
-          <div className="space-y-1">
+          <div className="flex-1 space-y-1">
             <CardTitle className="text-base">Current plan</CardTitle>
             <CardDescription>Your VidShield subscription status</CardDescription>
           </div>
+          {!subQ.isLoading && (
+            <div className="flex gap-2">
+              {isOnPaidPlan ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={handleManageBilling}
+                  disabled={portalLoading}
+                >
+                  {portalLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Settings className="h-3.5 w-3.5" />
+                  )}
+                  Manage Billing
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => router.push(ROUTES.pricing)}
+                >
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  Upgrade Plan
+                </Button>
+              )}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           {subQ.isLoading ? (
@@ -98,6 +240,7 @@ export default function BillingPage() {
         </CardContent>
       </Card>
 
+      {/* Payment history */}
       <Card>
         <CardHeader className="flex flex-row items-start gap-3 space-y-0">
           <div className="rounded-lg border bg-muted/40 p-2">

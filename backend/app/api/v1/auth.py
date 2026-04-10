@@ -505,7 +505,9 @@ async def reset_password(
         )
     except Exception as exc:
         logger.error(
-            "reset_password_confirmation_email_failed", user_id=str(user.id), error=str(exc)
+            "reset_password_confirmation_email_failed",
+            user_id=str(user.id),
+            error=str(exc),
         )
 
     return MessageResponse(message="Your password has been reset successfully. You can now log in.")

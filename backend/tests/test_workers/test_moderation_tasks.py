@@ -109,7 +109,7 @@ class TestApplyPolicyTask:
         mock_db = MagicMock()
         mock_db.__enter__ = lambda s: mock_db
         mock_db.__exit__ = MagicMock(return_value=False)
-        mock_db.get.side_effect = lambda model, _id: mod if model is ModerationResult else policy
+        mock_db.get.side_effect = lambda model, _id: (mod if model is ModerationResult else policy)
         mock_sync_session.return_value = mock_db
 
         from app.workers.moderation_tasks import apply_policy_task
@@ -146,7 +146,7 @@ class TestApplyPolicyTask:
         mock_db = MagicMock()
         mock_db.__enter__ = lambda s: mock_db
         mock_db.__exit__ = MagicMock(return_value=False)
-        mock_db.get.side_effect = lambda model, _id: mod if model is ModerationResult else policy
+        mock_db.get.side_effect = lambda model, _id: (mod if model is ModerationResult else policy)
         mock_sync_session.return_value = mock_db
 
         from app.workers.moderation_tasks import apply_policy_task

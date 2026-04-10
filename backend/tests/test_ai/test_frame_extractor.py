@@ -135,7 +135,11 @@ def test_extract_local_zero_fps_fallback(mock_imencode, mock_cap_cls):
 def test_extract_frames_s3_url_downloads_then_extracts(mock_extract, mock_download):
     mock_download.return_value = "/tmp/downloaded.mp4"
     mock_extract.return_value = FrameExtractionResult(
-        frames=["abc"], timestamps=[0.0], fps=25.0, duration=10.0, frame_count_extracted=1
+        frames=["abc"],
+        timestamps=[0.0],
+        fps=25.0,
+        duration=10.0,
+        frame_count_extracted=1,
     )
 
     result = extract_frames("s3://my-bucket/video.mp4", interval_seconds=2.0, max_frames=5)

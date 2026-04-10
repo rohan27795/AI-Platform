@@ -62,7 +62,9 @@ async def _active_policy_count(db: AsyncSession, user_id: uuid.UUID) -> int:
 
 
 @router.get(
-    "", response_model=PolicyListResponse, summary="List policies visible to the current user"
+    "",
+    response_model=PolicyListResponse,
+    summary="List policies visible to the current user",
 )
 async def list_policies(
     current_user: CurrentUser,

@@ -13,7 +13,10 @@ from typing import Any
 import structlog
 
 from app.ai.base import BaseAgent
-from app.ai.prompts.analysis_prompts import CONTENT_ANALYSIS_SYSTEM, CONTENT_ANALYSIS_USER
+from app.ai.prompts.analysis_prompts import (
+    CONTENT_ANALYSIS_SYSTEM,
+    CONTENT_ANALYSIS_USER,
+)
 from app.ai.schemas import ContentAnalysisResult
 
 logger = structlog.get_logger(__name__)
@@ -74,7 +77,7 @@ class ContentAnalyzerAgent(BaseAgent):
                 "type": "text",
                 "text": CONTENT_ANALYSIS_USER.format(
                     frame_count=len(frames),
-                    transcript=transcript[:3000] if transcript else "(no transcript available)",
+                    transcript=(transcript[:3000] if transcript else "(no transcript available)"),
                 ),
             }
         )

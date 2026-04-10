@@ -151,7 +151,9 @@ async def mark_all_read(
         notif.read_at = now
 
     logger.info(
-        "all_notifications_marked_read", user_id=str(current_user.id), count=len(notifications)
+        "all_notifications_marked_read",
+        user_id=str(current_user.id),
+        count=len(notifications),
     )
     return {"marked_read": len(notifications)}
 

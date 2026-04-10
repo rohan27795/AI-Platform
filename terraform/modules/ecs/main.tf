@@ -188,6 +188,12 @@ resource "aws_lb_target_group" "api" {
     matcher             = "200"
   }
 
+  stickiness {
+    type            = "lb_cookie"
+    cookie_duration = 86400
+    enabled         = true
+  }
+
   tags = merge(local.common_tags, { Name = "${local.name_prefix}-tg-api" })
 }
 
@@ -355,7 +361,9 @@ resource "aws_ecs_task_definition" "worker" {
 
       command = [
         "celery", "-A", "app.workers.celery_app", "worker",
-        "--loglevel=warning", "--concurrency=4"
+        "--loglevel=warning", "--concurrency=4",
+        "--queues=video,moderation,analytics,cleanup,reports,notifications,streams",
+        "--broker-connection-retry-on-startup=true"
       ]
 
       environment = [

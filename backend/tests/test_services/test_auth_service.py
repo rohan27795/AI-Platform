@@ -67,11 +67,23 @@ class TestRegister:
 
         with (
             patch("app.services.auth_service.hash_password", return_value="hashed"),
-            patch("app.services.auth_service.create_access_token", return_value="access_tok"),
-            patch("app.services.auth_service.create_refresh_token", return_value="refresh_tok"),
-            patch("app.services.auth_service.refresh_token_key", return_value="key:refresh_tok"),
+            patch(
+                "app.services.auth_service.create_access_token",
+                return_value="access_tok",
+            ),
+            patch(
+                "app.services.auth_service.create_refresh_token",
+                return_value="refresh_tok",
+            ),
+            patch(
+                "app.services.auth_service.refresh_token_key",
+                return_value="key:refresh_tok",
+            ),
             patch("app.services.auth_service.UserResponse") as MockUserResp,
-            patch("app.services.auth_service.LoginResponse", return_value=mock_login_response),
+            patch(
+                "app.services.auth_service.LoginResponse",
+                return_value=mock_login_response,
+            ),
         ):
             MockUserResp.model_validate.return_value = MagicMock()
 
@@ -119,7 +131,10 @@ class TestLogin:
             patch("app.services.auth_service.create_refresh_token", return_value="refresh"),
             patch("app.services.auth_service.refresh_token_key", return_value="key:r"),
             patch("app.services.auth_service.UserResponse") as MockUserResp,
-            patch("app.services.auth_service.LoginResponse", return_value=mock_login_response),
+            patch(
+                "app.services.auth_service.LoginResponse",
+                return_value=mock_login_response,
+            ),
         ):
             MockUserResp.model_validate.return_value = MagicMock()
 
@@ -173,8 +188,14 @@ class TestRefreshTokens:
                 return_value={"type": "refresh", "sub": str(user.id)},
             ),
             patch("app.services.auth_service.refresh_token_key", return_value="key:old"),
-            patch("app.services.auth_service.create_access_token", return_value="new_access"),
-            patch("app.services.auth_service.create_refresh_token", return_value="new_refresh"),
+            patch(
+                "app.services.auth_service.create_access_token",
+                return_value="new_access",
+            ),
+            patch(
+                "app.services.auth_service.create_refresh_token",
+                return_value="new_refresh",
+            ),
         ):
             service = AuthService(db=db, redis=redis)
             result = await service.refresh_tokens("old_refresh_token")
@@ -192,7 +213,10 @@ class TestRefreshTokens:
         redis.get = AsyncMock(return_value=None)  # key not in Redis → revoked
 
         with (
-            patch("app.services.auth_service.decode_token", return_value={"type": "refresh"}),
+            patch(
+                "app.services.auth_service.decode_token",
+                return_value={"type": "refresh"},
+            ),
             patch("app.services.auth_service.refresh_token_key", return_value="key:r"),
         ):
             service = AuthService(db=db, redis=redis)

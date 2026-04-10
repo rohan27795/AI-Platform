@@ -257,7 +257,10 @@ def dispatch_webhooks_task(
             skipped += 1
             continue
 
-        headers: dict[str, str] = {"Content-Type": "application/json", "X-VidShield-Event": event}
+        headers: dict[str, str] = {
+            "Content-Type": "application/json",
+            "X-VidShield-Event": event,
+        }
 
         if endpoint.secret:
             sig = hmac.new(endpoint.secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
@@ -393,7 +396,9 @@ def record_moderation_decision_task(
             item_id = str(item.id)
 
         logger.info(
-            "record_moderation_decision_done", queue_item_id=item_id, final_status=final_status
+            "record_moderation_decision_done",
+            queue_item_id=item_id,
+            final_status=final_status,
         )
         return {"queue_item_id": item_id, "created": True}
 

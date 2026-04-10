@@ -9,9 +9,13 @@ QUEUE_URL = "/api/v1/moderation/queue"
 async def _get_operator_token(client: AsyncClient) -> str:
     resp = await client.post(
         "/api/v1/auth/register",
-        json={"email": "operator@test.com", "password": "password1234"},
+        json={
+            "name": "Operator User",
+            "email": "operator@test.com",
+            "password": "password1234",
+        },
     )
-    return resp.json()["access_token"]
+    return resp.json()["data"]["access_token"]
 
 
 @pytest.mark.asyncio
@@ -19,7 +23,7 @@ async def test_list_queue_empty(client: AsyncClient) -> None:
     token = await _get_operator_token(client)
     resp = await client.get(QUEUE_URL, headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert data["items"] == []
     assert data["total"] == 0
 

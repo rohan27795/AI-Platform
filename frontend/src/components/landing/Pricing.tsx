@@ -3,11 +3,31 @@ import { Check, Zap } from 'lucide-react';
 
 const plans = [
   {
+    name: 'Free',
+    price: '$0',
+    period: '/month',
+    description: 'Get started with basic AI video moderation at no cost.',
+    highlight: false,
+    badge: null,
+    trialNote: null,
+    features: [
+      'Up to 10 videos / month',
+      'Standard AI moderation',
+      'Basic content reports',
+      'Email support',
+      'REST API access',
+    ],
+    cta: 'Get Started Free',
+    ctaHref: '/register',
+  },
+  {
     name: 'Starter',
     price: '$299',
     period: '/month',
     description: 'Perfect for small platforms getting started with AI moderation.',
     highlight: false,
+    badge: null,
+    trialNote: '14-day free trial',
     features: [
       '10,000 video minutes / month',
       '3 moderation policies',
@@ -28,6 +48,7 @@ const plans = [
     description: 'For scaling platforms with high-volume video and live stream needs.',
     highlight: true,
     badge: 'Most Popular',
+    trialNote: '14-day free trial',
     features: [
       '100,000 video minutes / month',
       'Unlimited moderation policies',
@@ -48,6 +69,8 @@ const plans = [
     period: '',
     description: 'For large platforms, regulated industries, and custom deployment needs.',
     highlight: false,
+    badge: null,
+    trialNote: null,
     features: [
       'Unlimited video minutes',
       'Custom AI model fine-tuning',
@@ -60,7 +83,7 @@ const plans = [
       '24/7 dedicated support',
     ],
     cta: 'Contact Sales',
-    ctaHref: '/register',
+    ctaHref: 'mailto:sales@orionvexa.ca?subject=VidShield%20Enterprise%20Enquiry',
   },
 ];
 
@@ -77,12 +100,13 @@ export function Pricing() {
             Simple, transparent pricing
           </h2>
           <p className="text-slate-400 text-lg max-w-2xl mx-auto">
-            Start with a 14-day free trial. No credit card required.
+            Start free — no credit card required. Upgrade anytime.
+            Paid plans include a 14-day free trial.
           </p>
         </div>
 
         {/* Plans */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
           {plans.map((plan) => (
             <div
               key={plan.name}
@@ -105,12 +129,15 @@ export function Pricing() {
               {/* Plan name & price */}
               <div className="mb-6">
                 <div className="text-slate-300 font-semibold text-sm mb-3">{plan.name}</div>
-                <div className="flex items-baseline gap-1 mb-2">
+                <div className="flex items-baseline gap-1 mb-1">
                   <span className="text-white text-4xl font-extrabold">{plan.price}</span>
                   {plan.period && (
                     <span className="text-slate-400 text-sm font-medium">{plan.period}</span>
                   )}
                 </div>
+                {plan.trialNote && (
+                  <p className="text-green-400 text-xs font-medium mb-2">{plan.trialNote} · no card required</p>
+                )}
                 <p className="text-slate-500 text-sm">{plan.description}</p>
               </div>
 
@@ -146,7 +173,7 @@ export function Pricing() {
 
         {/* Bottom note */}
         <p className="text-center text-slate-500 text-sm mt-10">
-          All plans include 14-day free trial · No credit card required · Cancel anytime
+          Free plan forever · Paid plans include 14-day free trial · No credit card required · Cancel anytime
         </p>
       </div>
     </section>

@@ -133,9 +133,11 @@ class SafetyCheckerAgent(BaseAgent):
         policy_rules: list[dict],
     ) -> SafetyResult:
         user_prompt = SAFETY_CHECK_USER.format(
-            policy_rules=json.dumps(policy_rules, indent=2)
-            if policy_rules
-            else "Default platform policies apply.",
+            policy_rules=(
+                json.dumps(policy_rules, indent=2)
+                if policy_rules
+                else "Default platform policies apply."
+            ),
             content_summary=content_analysis.get("summary", "(no summary)"),
             transcript_excerpt=transcript[:1000] if transcript else "(no transcript)",
             frame_count=sum(scene_summary.values()),

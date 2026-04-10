@@ -13,7 +13,8 @@ class TestStorageService:
         from app.services.storage_service import StorageService
 
         with patch(
-            "app.services.storage_service.boto3.client", return_value=mock_client or MagicMock()
+            "app.services.storage_service.boto3.client",
+            return_value=mock_client or MagicMock(),
         ):
             return StorageService(
                 bucket="test-bucket",
@@ -34,7 +35,11 @@ class TestStorageService:
         assert url == "https://s3.example.com/put-url"
         mock_client.generate_presigned_url.assert_called_once_with(
             "put_object",
-            Params={"Bucket": "test-bucket", "Key": "videos/test.mp4", "ContentType": "video/mp4"},
+            Params={
+                "Bucket": "test-bucket",
+                "Key": "videos/test.mp4",
+                "ContentType": "video/mp4",
+            },
             ExpiresIn=300,
         )
 

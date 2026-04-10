@@ -104,7 +104,10 @@ class TestCreateVideo:
         with (
             patch("app.services.video_service.Video", return_value=video),
             patch("app.workers.video_tasks.process_video") as mock_task,
-            patch("app.services.video_service._build_video_response", return_value=MagicMock()),
+            patch(
+                "app.services.video_service._build_video_response",
+                return_value=MagicMock(),
+            ),
         ):
             mock_task.delay = MagicMock()
             service = VideoService(db=db, storage=storage)

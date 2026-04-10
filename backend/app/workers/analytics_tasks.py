@@ -227,7 +227,7 @@ def flush_analytics_events_task(self) -> dict[str, Any]:
                         tenant_id=data.get("tenant_id"),
                         category=data.get("category"),
                         confidence=data.get("confidence"),
-                        extra=json.dumps(data.get("extra")) if data.get("extra") else None,
+                        extra=(json.dumps(data.get("extra")) if data.get("extra") else None),
                         event_date=data.get("event_date", datetime.now(UTC).date().isoformat()),
                     )
                 )
