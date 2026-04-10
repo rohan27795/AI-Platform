@@ -22,12 +22,14 @@ from app.schemas.billing import (
     SubscriptionResponse,
 )
 from app.services.billing_service import (
+    AlreadySubscribedError,
     build_invoice_html,
     create_checkout_session,
     create_portal_session,
     get_subscription_view,
     get_user_payment,
     list_user_payments,
+    sync_subscription_from_customer,
 )
 
 router = APIRouter(prefix="/billing", tags=["billing"])
@@ -126,6 +128,12 @@ async def create_checkout(
 
     try:
         checkout_url = await create_checkout_session(db, current_user, plan_key)
+    except AlreadySubscribedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"You already have an active {exc.current_plan.capitalize()} subscription. "
+                   "Use the billing portal to change or cancel your plan.",
+        ) from exc
     except Exception as exc:
         logger.error("stripe_checkout_error", error=str(exc), user_id=str(current_user.id))
         raise HTTPException(
@@ -156,3 +164,26 @@ async def create_portal(
         ) from exc
 
     return PortalSessionResponse(portal_url=portal_url)
+
+
+@router.post(
+    "/sync",
+    response_model=SubscriptionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Pull latest subscription state from Stripe and update the DB",
+)
+async def sync_subscription(
+    current_user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> SubscriptionResponse:
+    """Called by the frontend after a successful Stripe Checkout redirect
+    to immediately reflect the new plan without waiting for a webhook."""
+    try:
+        data = await sync_subscription_from_customer(db, current_user)
+    except Exception as exc:
+        logger.error("stripe_sync_error", error=str(exc), user_id=str(current_user.id))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not sync subscription from payment provider.",
+        ) from exc
+    return SubscriptionResponse.model_validate(data)

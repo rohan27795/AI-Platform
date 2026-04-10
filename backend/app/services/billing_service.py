@@ -373,6 +373,47 @@ def _plan_price_id(plan_key: str) -> str:
     return price_id
 
 
+def _price_id_to_plan(stripe_subscription: Any) -> str:
+    """Derive plan_key from price ID when metadata.plan_key is missing."""
+    from app.config import settings
+
+    reverse = {
+        settings.STRIPE_STARTER_PRICE_ID: "starter",
+        settings.STRIPE_GROWTH_PRICE_ID: "growth",
+    }
+    try:
+        items_data = getattr(getattr(stripe_subscription, "items", None), "data", None) or []
+        if items_data:
+            price_id = getattr(items_data[0], "price", None)
+            if price_id:
+                price_id_str = getattr(price_id, "id", None) or str(price_id)
+                return reverse.get(price_id_str, "starter")
+    except Exception:
+        pass
+    return "starter"
+
+
+def _plan_from_invoice(stripe_invoice: Any) -> str | None:
+    """Derive plan_key from the first line item price ID in a Stripe invoice."""
+    from app.config import settings
+
+    reverse = {
+        settings.STRIPE_STARTER_PRICE_ID: "starter",
+        settings.STRIPE_GROWTH_PRICE_ID: "growth",
+    }
+    try:
+        lines = getattr(stripe_invoice, "lines", None)
+        lines_data = getattr(lines, "data", None) or []
+        if lines_data:
+            price = getattr(lines_data[0], "price", None)
+            if price:
+                price_id = getattr(price, "id", None) or str(price)
+                return reverse.get(price_id)
+    except Exception:
+        pass
+    return None
+
+
 async def get_or_create_stripe_customer(db: AsyncSession, user: User) -> str:
     """Return existing Stripe customer ID or create a new one and persist it."""
     stripe = _get_stripe()
@@ -386,15 +427,29 @@ async def get_or_create_stripe_customer(db: AsyncSession, user: User) -> str:
         name=getattr(user, "name", None) or user.email,
         metadata={"user_id": str(user.id)},
     )
-    sub.stripe_customer_id = customer["id"]
+    sub.stripe_customer_id = customer.id
     await db.commit()
-    logger.info("stripe_customer_created", customer_id=customer["id"], user_id=str(user.id))
-    return customer["id"]
+    logger.info("stripe_customer_created", customer_id=customer.id, user_id=str(user.id))
+    return customer.id
+
+
+class AlreadySubscribedError(Exception):
+    """Raised when a user tries to start a checkout for a plan they're already on."""
+
+    def __init__(self, current_plan: str) -> None:
+        self.current_plan = current_plan
+        super().__init__(f"Already subscribed to {current_plan}")
 
 
 async def create_checkout_session(db: AsyncSession, user: User, plan_key: str) -> str:
     """Create a Stripe Checkout Session for a subscription upgrade. Returns the URL."""
     from app.config import settings
+
+    # Block duplicate subscriptions — user must use the portal to change/cancel
+    sub = await ensure_default_subscription(db, user.id)
+    _PAID = {"starter", "growth"}
+    if sub.plan_key in _PAID and sub.status in ("active", "trialing"):
+        raise AlreadySubscribedError(sub.plan_key)
 
     stripe = _get_stripe()
     price_id = _plan_price_id(plan_key)
@@ -412,11 +467,11 @@ async def create_checkout_session(db: AsyncSession, user: User, plan_key: str) -
     )
     logger.info(
         "stripe_checkout_created",
-        session_id=session["id"],
+        session_id=session.id,
         plan_key=plan_key,
         user_id=str(user.id),
     )
-    return session["url"]
+    return session.url
 
 
 async def create_portal_session(db: AsyncSession, user: User) -> str:
@@ -431,7 +486,7 @@ async def create_portal_session(db: AsyncSession, user: User) -> str:
         return_url=settings.STRIPE_CANCEL_URL.split("?")[0],  # /dashboard/billing
     )
     logger.info("stripe_portal_created", user_id=str(user.id))
-    return session["url"]
+    return session.url
 
 
 async def _sub_by_customer(
@@ -445,16 +500,25 @@ async def _sub_by_customer(
 
 
 async def sync_subscription_from_stripe(
-    db: AsyncSession, stripe_subscription: dict[str, Any]
+    db: AsyncSession, stripe_subscription: Any
 ) -> None:
-    """Upsert UserSubscription from a Stripe subscription object."""
-    customer_id: str = stripe_subscription["customer"]
-    status: str = stripe_subscription["status"]
-    ext_sub_id: str = stripe_subscription["id"]
-    period_end_ts = stripe_subscription.get("current_period_end")
-    metadata: dict[str, str] = stripe_subscription.get("metadata") or {}
+    """Upsert UserSubscription from a Stripe subscription object (SDK v10+)."""
+    # Use attribute access for Stripe SDK v10+ objects (no longer dict-like)
+    customer_id: str = stripe_subscription.customer
+    status: str = stripe_subscription.status
+    ext_sub_id: str = stripe_subscription.id
 
-    plan_key = metadata.get("plan_key", "starter")
+    # current_period_end lives in items.data[0] in newer Stripe API versions
+    period_end_ts: int | None = None
+    items_data = getattr(getattr(stripe_subscription, "items", None), "data", None) or []
+    if items_data:
+        period_end_ts = getattr(items_data[0], "current_period_end", None)
+
+    # StripeObject._data is the underlying plain dict (dict() on StripeObject fails in SDK v15)
+    metadata_obj = getattr(stripe_subscription, "metadata", None)
+    metadata: dict[str, str] = (metadata_obj._data if metadata_obj else None) or {}
+
+    plan_key = metadata.get("plan_key") or _price_id_to_plan(stripe_subscription)
     period_end = (
         datetime.fromtimestamp(period_end_ts, tz=UTC) if period_end_ts else None
     )
@@ -499,19 +563,19 @@ async def sync_subscription_from_stripe(
 
 
 async def record_payment_from_invoice(
-    db: AsyncSession, stripe_invoice: dict[str, Any]
+    db: AsyncSession, stripe_invoice: Any
 ) -> None:
-    """Create a BillingPayment row from a paid Stripe invoice."""
-    if stripe_invoice.get("status") != "paid":
+    """Create a BillingPayment row from a paid Stripe invoice (SDK v10+)."""
+    if getattr(stripe_invoice, "status", None) != "paid":
         return
 
-    customer_id: str = stripe_invoice["customer"]
+    customer_id: str = stripe_invoice.customer
     sub = await _sub_by_customer(db, customer_id)
     if sub is None:
         logger.warning("stripe_invoice_no_sub", customer_id=customer_id)
         return
 
-    invoice_number: str = stripe_invoice.get("number") or stripe_invoice["id"]
+    invoice_number: str = getattr(stripe_invoice, "number", None) or stripe_invoice.id
 
     # Idempotency: skip if already recorded
     existing = await db.scalar(
@@ -520,14 +584,18 @@ async def record_payment_from_invoice(
     if existing:
         return
 
-    amount_paid: int = stripe_invoice.get("amount_paid", 0)
-    currency: str = (stripe_invoice.get("currency") or "usd").upper()
-    paid_ts = stripe_invoice.get("status_transitions", {}).get("paid_at") or stripe_invoice.get(
-        "created"
-    )
+    amount_paid: int = getattr(stripe_invoice, "amount_paid", 0)
+    currency: str = (getattr(stripe_invoice, "currency", None) or "usd").upper()
+    status_transitions = getattr(stripe_invoice, "status_transitions", None)
+    paid_ts = (
+        getattr(status_transitions, "paid_at", None) if status_transitions else None
+    ) or getattr(stripe_invoice, "created", None)
     paid_at = datetime.fromtimestamp(paid_ts, tz=UTC) if paid_ts else _utc_now()
-    payment_intent: str | None = stripe_invoice.get("payment_intent")
-    plan_key = sub.plan_key
+    payment_intent: str | None = getattr(stripe_invoice, "payment_intent", None)
+
+    # Derive plan from invoice lines (price ID) so description is accurate
+    # even if the subscription DB record hasn't been updated yet
+    plan_key = _plan_from_invoice(stripe_invoice) or sub.plan_key
 
     payment = BillingPayment(
         user_id=sub.user_id,
@@ -550,10 +618,10 @@ async def record_payment_from_invoice(
 
 
 async def handle_payment_failed(
-    db: AsyncSession, stripe_invoice: dict[str, Any]
+    db: AsyncSession, stripe_invoice: Any
 ) -> None:
     """Mark subscription as past_due when a payment fails."""
-    customer_id: str = stripe_invoice["customer"]
+    customer_id: str = stripe_invoice.customer
     sub = await _sub_by_customer(db, customer_id)
     if sub is None:
         return
@@ -565,3 +633,42 @@ async def handle_payment_failed(
         customer_id=customer_id,
         user_id=str(sub.user_id),
     )
+
+
+async def sync_subscription_from_customer(
+    db: AsyncSession, user: User
+) -> dict[str, Any]:
+    """Pull the latest active subscription from Stripe and update the DB.
+
+    Called immediately after a successful Stripe Checkout redirect so the UI
+    reflects the new plan without waiting for a webhook.
+    """
+    stripe = _get_stripe()
+    sub = await ensure_default_subscription(db, user.id)
+
+    if not sub.stripe_customer_id:
+        # No Stripe customer yet — nothing to sync
+        return await get_subscription_view(db, user.id)
+
+    # List active subscriptions for this customer (SDK v10+: use .data attribute)
+    subscriptions = stripe.Subscription.list(
+        customer=sub.stripe_customer_id,
+        status="active",
+        limit=1,
+    )
+
+    if subscriptions.data:
+        await sync_subscription_from_stripe(db, subscriptions.data[0])
+    else:
+        # Also check trialing
+        subscriptions = stripe.Subscription.list(
+            customer=sub.stripe_customer_id,
+            status="trialing",
+            limit=1,
+        )
+        if subscriptions.data:
+            await sync_subscription_from_stripe(db, subscriptions.data[0])
+
+    # Refresh and return
+    await db.refresh(sub)
+    return await get_subscription_view(db, user.id)

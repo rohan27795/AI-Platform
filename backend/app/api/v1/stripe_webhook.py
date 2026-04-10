@@ -62,17 +62,18 @@ async def stripe_webhook(
             detail="Could not parse webhook payload.",
         ) from exc
 
-    event_type: str = event["type"]
-    logger.info("stripe_webhook_received", event_type=event_type, event_id=event["id"])
+    # SDK v10+: Event is a typed object — use attribute access, not dict access
+    event_type: str = event.type
+    logger.info("stripe_webhook_received", event_type=event_type, event_id=event.id)
 
     if event_type not in _HANDLED_EVENTS:
         return {"received": True}
 
-    data = event["data"]["object"]
+    data = event.data.object
 
     if event_type == "checkout.session.completed":
         stripe.api_key = settings.STRIPE_SECRET_KEY
-        sub_id = data.get("subscription")
+        sub_id = getattr(data, "subscription", None)
         if sub_id:
             subscription = stripe.Subscription.retrieve(sub_id)
             await billing_service.sync_subscription_from_stripe(db, subscription)
@@ -85,23 +86,34 @@ async def stripe_webhook(
 
         from app.models.billing import UserSubscription
 
-        customer_id: str = data["customer"]
+        customer_id: str = data.customer
+        deleted_sub_id: str = data.id
         sub = await db.scalar(
             select(UserSubscription).where(
                 UserSubscription.stripe_customer_id == customer_id
             )
         )
         if sub:
-            sub.plan_key = "free"
-            sub.status = "canceled"
-            sub.external_subscription_id = None
-            sub.current_period_end = None
-            await db.commit()
-            logger.info(
-                "stripe_subscription_canceled",
-                customer_id=customer_id,
-                user_id=str(sub.user_id),
-            )
+            # Only reset to free if the deleted subscription is the user's
+            # currently active one — ignore cancellation of duplicates
+            if sub.external_subscription_id == deleted_sub_id:
+                sub.plan_key = "free"
+                sub.status = "canceled"
+                sub.external_subscription_id = None
+                sub.current_period_end = None
+                await db.commit()
+                logger.info(
+                    "stripe_subscription_canceled",
+                    customer_id=customer_id,
+                    user_id=str(sub.user_id),
+                )
+            else:
+                logger.info(
+                    "stripe_duplicate_sub_deleted_ignored",
+                    customer_id=customer_id,
+                    deleted_sub_id=deleted_sub_id,
+                    active_sub_id=sub.external_subscription_id,
+                )
 
     elif event_type == "invoice.paid":
         await billing_service.record_payment_from_invoice(db, data)

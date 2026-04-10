@@ -1,14 +1,43 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { Check, Loader2, Mail, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowUpRight, Check, Loader2, Mail, Settings, Sparkles, Zap } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { apiClient } from '@/lib/api';
-import type { CheckoutSessionResponse, SubscriptionView } from '@/types/billing';
+import type { CheckoutSessionResponse, PortalSessionResponse, SubscriptionView } from '@/types/billing';
+
+function PricingBanners({ onSuccess }: { onSuccess: () => void }) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  useEffect(() => {
+    const success = searchParams.get('success');
+    const canceled = searchParams.get('canceled');
+    if (success === 'true') {
+      apiClient
+        .post<SubscriptionView>('/billing/sync')
+        .then(() => {
+          onSuccess();
+          toast.success('Payment successful! Your plan has been updated.');
+        })
+        .catch(() => {
+          onSuccess();
+          toast.success('Payment successful! Refreshing your plan...');
+        });
+      router.replace('/dashboard/pricing');
+    } else if (canceled === 'true') {
+      toast.info('Checkout canceled — no charge was made.');
+      router.replace('/dashboard/pricing');
+    }
+  }, [searchParams, router, onSuccess]);
+
+  return null;
+}
 
 interface PlanConfig {
   key: string;
@@ -19,6 +48,7 @@ interface PlanConfig {
   features: string[];
   cta: string;
   highlight: boolean;
+  trial?: string;
 }
 
 const PLANS: PlanConfig[] = [
@@ -27,11 +57,12 @@ const PLANS: PlanConfig[] = [
     name: 'Free',
     price: '$0',
     period: '/month',
-    description: 'Get started with basic video moderation.',
+    description: 'Get started with basic AI video moderation at no cost.',
     features: [
       'Up to 10 videos / month',
       'Standard AI moderation',
       'Basic content reports',
+      'REST API access',
       'Email support',
     ],
     cta: 'Current Plan',
@@ -43,14 +74,17 @@ const PLANS: PlanConfig[] = [
     price: '$299',
     period: '/month',
     description: 'For growing platforms needing reliable automated moderation.',
+    trial: '14-day free trial',
     features: [
-      'Up to 500 videos / month',
+      'Up to 10,000 video minutes / month',
       'GPT-4o vision analysis',
       'Full moderation reports & PDF export',
+      'Webhook notifications',
       'Priority email support',
       'API access',
+      '7-day report retention',
     ],
-    cta: 'Upgrade to Starter',
+    cta: 'Start Free Trial',
     highlight: false,
   },
   {
@@ -59,15 +93,17 @@ const PLANS: PlanConfig[] = [
     price: '$999',
     period: '/month',
     description: 'For high-volume platforms requiring advanced intelligence.',
+    trial: '14-day free trial',
     features: [
-      'Unlimited videos',
+      'Unlimited video minutes',
       'Live stream moderation',
-      'Custom moderation policies',
+      'Unlimited moderation policies',
       'Dedicated Slack support',
       'SLA guarantee',
       'Advanced analytics & revenue reports',
+      '90-day report retention',
     ],
-    cta: 'Upgrade to Growth',
+    cta: 'Start Free Trial',
     highlight: true,
   },
   {
@@ -81,7 +117,8 @@ const PLANS: PlanConfig[] = [
       'On-premise / VPC deployment',
       'Custom SLA & uptime guarantees',
       'Dedicated account manager',
-      'Custom integrations',
+      'Custom AI fine-tuning',
+      'SSO / SAML integration',
       'Volume discounts',
     ],
     cta: 'Contact Sales',
@@ -89,8 +126,17 @@ const PLANS: PlanConfig[] = [
   },
 ];
 
+const PAID_PLANS = ['starter', 'growth'];
+
 export default function PricingPage() {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [portalLoading, setPortalLoading] = useState(false);
+  const queryClient = useQueryClient();
+
+  const handleSyncSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ['billing', 'subscription'] });
+    queryClient.invalidateQueries({ queryKey: ['billing', 'payments'] });
+  };
 
   const subQ = useQuery({
     queryKey: ['billing', 'subscription'],
@@ -98,6 +144,19 @@ export default function PricingPage() {
   });
 
   const currentPlan = subQ.data?.plan_key ?? 'free';
+  const isOnPaidPlan = PAID_PLANS.includes(currentPlan);
+
+  const handleManageBilling = async () => {
+    setPortalLoading(true);
+    try {
+      const resp = await apiClient.post<PortalSessionResponse>('/billing/portal');
+      window.location.href = resp.portal_url;
+    } catch {
+      toast.error('Could not open billing portal. Please try again.');
+    } finally {
+      setPortalLoading(false);
+    }
+  };
 
   const handleUpgrade = async (planKey: string) => {
     if (planKey === 'enterprise') {
@@ -105,6 +164,13 @@ export default function PricingPage() {
       return;
     }
     if (planKey === 'free' || planKey === currentPlan) return;
+
+    // If already on a paid plan, send to portal to change/cancel instead of new checkout
+    if (isOnPaidPlan) {
+      toast.info(`You already have an active ${currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1)} subscription. Use the billing portal to change or cancel your plan.`);
+      await handleManageBilling();
+      return;
+    }
 
     setLoadingPlan(planKey);
     try {
@@ -121,11 +187,19 @@ export default function PricingPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
+      <Suspense fallback={null}>
+        <PricingBanners onSuccess={handleSyncSuccess} />
+      </Suspense>
+
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Simple, transparent pricing</h1>
+        <div className="flex items-center justify-center gap-2 mb-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          <h1 className="text-3xl font-bold tracking-tight">Choose your plan</h1>
+        </div>
         <p className="text-muted-foreground max-w-xl mx-auto">
-          Choose the plan that fits your platform. Upgrade or downgrade at any time through your
-          billing portal.
+          Start free, upgrade when you need more. Paid plans include a{' '}
+          <span className="text-foreground font-medium">14-day free trial</span> — no credit card
+          required.
         </p>
       </div>
 
@@ -133,8 +207,9 @@ export default function PricingPage() {
         {PLANS.map((plan) => {
           const isCurrent = plan.key === currentPlan;
           const isLoading = loadingPlan === plan.key;
+          const isPaid = PAID_PLANS.includes(plan.key);
           const isDisabled =
-            isCurrent || plan.key === 'free' || isLoading || loadingPlan !== null;
+            isCurrent || plan.key === 'free' || isLoading || loadingPlan !== null || portalLoading;
 
           return (
             <Card
@@ -143,13 +218,20 @@ export default function PricingPage() {
                 plan.highlight
                   ? 'border-primary shadow-md ring-1 ring-primary'
                   : ''
-              }`}
+              } ${isCurrent ? 'ring-1 ring-muted-foreground/30' : ''}`}
             >
               {plan.highlight && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <Badge className="gap-1 px-3 py-1">
                     <Zap className="h-3 w-3" />
                     Most Popular
+                  </Badge>
+                </div>
+              )}
+              {isCurrent && !plan.highlight && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <Badge variant="secondary" className="px-3 py-1 text-xs">
+                    Your Plan
                   </Badge>
                 </div>
               )}
@@ -161,6 +243,11 @@ export default function PricingPage() {
                     <span className="text-sm text-muted-foreground">{plan.period}</span>
                   )}
                 </div>
+                {plan.trial && (
+                  <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                    {plan.trial} · no card required
+                  </p>
+                )}
                 <CardDescription className="text-sm">{plan.description}</CardDescription>
               </CardHeader>
 
@@ -177,9 +264,26 @@ export default function PricingPage() {
 
               <CardFooter>
                 {isCurrent ? (
-                  <Button variant="secondary" className="w-full" disabled>
-                    Current Plan
-                  </Button>
+                  // Currently active plan
+                  isOnPaidPlan ? (
+                    <Button
+                      variant="outline"
+                      className="w-full gap-1.5"
+                      onClick={handleManageBilling}
+                      disabled={portalLoading}
+                    >
+                      {portalLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Settings className="h-4 w-4" />
+                      )}
+                      Manage / Cancel
+                    </Button>
+                  ) : (
+                    <Button variant="secondary" className="w-full" disabled>
+                      Current Plan
+                    </Button>
+                  )
                 ) : plan.key === 'enterprise' ? (
                   <Button
                     variant="outline"
@@ -188,6 +292,21 @@ export default function PricingPage() {
                   >
                     <Mail className="h-4 w-4" />
                     {plan.cta}
+                  </Button>
+                ) : isOnPaidPlan && isPaid ? (
+                  // User is on a paid plan — show "Switch Plan" via portal, not new checkout
+                  <Button
+                    variant={plan.highlight ? 'default' : 'outline'}
+                    className="w-full gap-1.5"
+                    onClick={handleManageBilling}
+                    disabled={portalLoading}
+                  >
+                    {portalLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ArrowUpRight className="h-4 w-4" />
+                    )}
+                    Switch Plan
                   </Button>
                 ) : (
                   <Button
@@ -199,7 +318,7 @@ export default function PricingPage() {
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Redirecting...
+                        Redirecting to checkout...
                       </>
                     ) : (
                       plan.cta
@@ -213,18 +332,8 @@ export default function PricingPage() {
       </div>
 
       <p className="text-center text-xs text-muted-foreground">
-        All prices in USD. Monthly billing only. Cancel anytime from your billing portal.
-        <br />
-        Test cards available via{' '}
-        <a
-          href="https://stripe.com/docs/testing"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-2"
-        >
-          Stripe&apos;s test documentation
-        </a>
-        .
+        All prices in USD · Monthly billing · Cancel anytime from your billing portal · Free plan
+        is always free
       </p>
     </div>
   );
