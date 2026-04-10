@@ -84,6 +84,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_WS_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+            API_UPSTREAM_URL=${{ secrets.API_UPSTREAM_URL }}
             NEXT_PUBLIC_APP_ENV=production
             NEXT_PUBLIC_MOCK_API=false
           tags: |

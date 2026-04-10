@@ -57,6 +57,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
         NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL}
+        API_UPSTREAM_URL: ${API_UPSTREAM_URL:-}
         NEXT_PUBLIC_APP_ENV: production
         NEXT_PUBLIC_MOCK_API: "false"
 
