@@ -18,26 +18,22 @@ function isLocalhostUrl(url: string): boolean {
  */
 function resolveApiBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_API_URL;
+  // In production/staging always use same-origin ("") so browser API calls
+  // inherit the page protocol (https) and can never trigger Mixed Content.
+  // The ALB routes /api/v1/* to the backend on the same domain.
+  if (IS_PROD_LIKE) return '';
   if (raw === '') return '';
-  if (raw !== undefined && raw !== '') {
-    if (IS_PROD_LIKE && isLocalhostUrl(raw)) {
-      return '';
-    }
-    return raw;
-  }
-  return IS_PROD_LIKE ? '' : 'http://localhost:8000';
+  if (raw !== undefined && raw !== '') return raw;
+  return 'http://localhost:8000';
 }
 
 function resolveWsUrl(): string {
   const raw = process.env.NEXT_PUBLIC_WS_URL;
+  // Same-origin for WebSocket in production — avoids ws:// Mixed Content.
+  if (IS_PROD_LIKE) return '';
   if (raw === '') return '';
-  if (raw !== undefined && raw !== '') {
-    if (IS_PROD_LIKE && isLocalhostUrl(raw)) {
-      return '';
-    }
-    return raw;
-  }
-  return IS_PROD_LIKE ? '' : 'http://localhost:8000';
+  if (raw !== undefined && raw !== '') return raw;
+  return 'http://localhost:8000';
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();
