@@ -47,7 +47,7 @@ logger = structlog.get_logger(__name__)
     summary="List moderation queue with status and category filters",
 )
 async def list_queue(
-    current_user: OperatorUser,
+    current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
     page: int = Query(1, ge=1),
     page_size: int = Query(settings.DEFAULT_PAGE_SIZE, ge=1, le=settings.MAX_PAGE_SIZE),
@@ -58,8 +58,8 @@ async def list_queue(
         base_query = base_query.where(ModerationQueueItem.tenant_id == current_user.tenant_id)
     if status_filter:
         base_query = base_query.where(ModerationQueueItem.status == status_filter)
-    # Non-admin users only see queue items for their own videos
-    if current_user.role != UserRole.ADMIN:
+    # Admins and operators see all items; regular users only see their own videos' items
+    if current_user.role not in (UserRole.ADMIN, UserRole.OPERATOR):
         base_query = base_query.where(
             ModerationQueueItem.video_id.in_(
                 select(Video.id).where(Video.owner_id == current_user.id)
@@ -263,7 +263,7 @@ async def override_decision(
     summary="Remove all decided (non-pending) queue items for the current user",
 )
 async def clear_finished_queue(
-    current_user: OperatorUser,
+    current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ClearQueueResponse:
     decided = [
@@ -300,7 +300,7 @@ async def clear_finished_queue(
 )
 async def delete_queue_item(
     item_id: uuid.UUID,
-    current_user: OperatorUser,
+    current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     owned_video_ids = select(Video.id).where(Video.owner_id == current_user.id)
