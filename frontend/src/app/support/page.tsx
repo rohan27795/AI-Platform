@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/landing/Navbar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
-import { API_BASE_URL, API_V1 } from '@/lib/constants';
+import { getBrowserApiV1Root } from '@/lib/apiOrigin';
 
 const SLA_TIERS = [
   { plan: 'Free', response: '5 business days', badge: 'bg-slate-700 text-slate-300' },
@@ -48,7 +48,7 @@ export default function SupportPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE_URL}${API_V1}/support-tickets`, {
+      const res = await fetch(`${getBrowserApiV1Root()}/support-tickets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

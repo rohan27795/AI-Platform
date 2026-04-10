@@ -1,4 +1,6 @@
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV ?? 'development';
+/** Treat like production for API base defaults (avoid http localhost in cloud deploys). */
+const IS_PROD_LIKE = APP_ENV === 'production' || APP_ENV === 'staging';
 
 function isLocalhostUrl(url: string): boolean {
   try {
@@ -18,24 +20,24 @@ function resolveApiBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_API_URL;
   if (raw === '') return '';
   if (raw !== undefined && raw !== '') {
-    if (APP_ENV === 'production' && isLocalhostUrl(raw)) {
+    if (IS_PROD_LIKE && isLocalhostUrl(raw)) {
       return '';
     }
     return raw;
   }
-  return APP_ENV === 'production' ? '' : 'http://localhost:8000';
+  return IS_PROD_LIKE ? '' : 'http://localhost:8000';
 }
 
 function resolveWsUrl(): string {
   const raw = process.env.NEXT_PUBLIC_WS_URL;
   if (raw === '') return '';
   if (raw !== undefined && raw !== '') {
-    if (APP_ENV === 'production' && isLocalhostUrl(raw)) {
+    if (IS_PROD_LIKE && isLocalhostUrl(raw)) {
       return '';
     }
     return raw;
   }
-  return APP_ENV === 'production' ? '' : 'http://localhost:8000';
+  return IS_PROD_LIKE ? '' : 'http://localhost:8000';
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();
