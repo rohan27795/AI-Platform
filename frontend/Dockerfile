@@ -1,8 +1,11 @@
 # ---- deps ----
 FROM node:20-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm ci --frozen-lockfile
+# libc6-compat: helps native deps (e.g. sharp) on Alpine/musl
+RUN apk add --no-cache libc6-compat
+COPY package.json package-lock.json ./
+# npm ci installs exactly from the lockfile; there is no --frozen-lockfile flag for npm (unlike Yarn/pnpm).
+RUN npm ci
 
 # ---- builder ----
 FROM node:20-alpine AS builder
