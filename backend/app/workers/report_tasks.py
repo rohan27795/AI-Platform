@@ -93,20 +93,32 @@ def _run(job_id: str, log) -> dict:
     from app.services.report_service import fetch_report_data
 
     async def _fetch() -> dict:
-        from sqlalchemy.ext.asyncio import AsyncSession
+        from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-        from app.dependencies import get_engine
+        from app.config import settings
 
-        engine = get_engine()
-        async with AsyncSession(engine) as async_db:
-            return await fetch_report_data(
-                db=async_db,
-                report_type=report_type,
-                filters=filters_obj,
-                columns=columns,
-                page=1,
-                page_size=10_000,  # fetch all rows for PDF
-            )
+        # Create a fresh engine per task — do NOT use get_engine() whose
+        # connection pool is bound to a previous event loop, which causes
+        # "Future attached to a different loop" with asyncpg when asyncio.run()
+        # creates a new loop on each Celery task execution.
+        engine = create_async_engine(
+            settings.DATABASE_URL,
+            pool_pre_ping=True,
+            pool_size=1,
+            max_overflow=0,
+        )
+        try:
+            async with AsyncSession(engine) as async_db:
+                return await fetch_report_data(
+                    db=async_db,
+                    report_type=report_type,
+                    filters=filters_obj,
+                    columns=columns,
+                    page=1,
+                    page_size=10_000,  # fetch all rows for PDF
+                )
+        finally:
+            await engine.dispose()
 
     # Always create a fresh event loop — Celery's prefork workers reuse processes
     # and a reused loop causes "Future attached to different loop" errors with asyncpg.
