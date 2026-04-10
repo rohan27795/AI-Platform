@@ -157,6 +157,21 @@ class StorageService:
         )
         logger.info("s3_object_uploaded", s3_key=s3_key)
 
+    def download_object(self, s3_key: str) -> bytes:
+        """
+        Download an S3 object and return its raw bytes.
+
+        Args:
+            s3_key: Object key to download.
+
+        Returns:
+            Object content as bytes.
+        """
+        response = self._client.get_object(Bucket=self._bucket, Key=s3_key)
+        data: bytes = response["Body"].read()
+        logger.info("s3_object_downloaded", s3_key=s3_key, size=len(data))
+        return data
+
     def list_objects_with_prefix(self, prefix: str) -> list[str]:
         """
         List all object keys under a given prefix.

@@ -15,7 +15,9 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiClient } from '@/lib/api';
+import { API_BASE_URL, API_V1 } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,11 +53,6 @@ interface JobsResponse {
   total: number;
   page: number;
   page_size: number;
-}
-
-interface ReportDownloadPayload {
-  download_url: string;
-  filename: string;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -111,16 +108,41 @@ export default function ReportsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['report-jobs'] }),
   });
 
-  const downloadMutation = useMutation({
-    mutationFn: (jobId: string) =>
-      apiClient.get<ReportDownloadPayload>(`/reports/${jobId}/download`),
-    onSuccess: ({ download_url, filename }) => {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownload = async (job: ReportJob) => {
+    if (downloadingId) return;
+    setDownloadingId(job.id);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+      const url = `${API_BASE_URL}${API_V1}/reports/${job.id}/download`;
+      const res = await fetch(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        let msg = `Download failed (${res.status})`;
+        try { const j = await res.json(); if (j?.detail) msg = j.detail; } catch { /* ignore */ }
+        toast.error(msg);
+        return;
+      }
+      const blob = await res.blob();
+      const filename = job.title.replace(/[^a-z0-9_\-. ]/gi, '_') + '.pdf';
+      const href = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = download_url;
+      a.href = href;
       a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
       a.click();
-    },
-  });
+      a.remove();
+      URL.revokeObjectURL(href);
+      toast.success('Report downloaded');
+    } catch {
+      toast.error('Could not download the report. Please try again.');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const jobs = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -257,10 +279,14 @@ export default function ReportsPage() {
                               variant="ghost"
                               size="icon"
                               title="Download PDF"
-                              disabled={downloadMutation.isPending}
-                              onClick={() => downloadMutation.mutate(job.id)}
+                              disabled={downloadingId === job.id}
+                              onClick={() => handleDownload(job)}
                             >
-                              <Download className="h-4 w-4" />
+                              {downloadingId === job.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Download className="h-4 w-4" />
+                              )}
                             </Button>
                           )}
                           <Button

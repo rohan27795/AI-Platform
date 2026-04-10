@@ -24,6 +24,7 @@ from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AdminUser
@@ -207,19 +208,18 @@ async def get_report_job(
     return _job_to_response(job)
 
 
-# ── Download URL ───────────────────────────────────────────────────────────────
+# ── Download (stream PDF directly) ────────────────────────────────────────────
 
 
 @router.get(
     "/{job_id}/download",
-    response_model=ReportDownloadUrlResponse,
-    summary="Get a presigned S3 download URL for a completed PDF report",
+    summary="Stream the completed PDF report directly to the client",
 )
 async def download_report(
     job_id: uuid.UUID,
     current_user: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> ReportDownloadUrlResponse:
+) -> Response:
     job = await report_service.get_job(db, job_id, current_user)
     if not job:
         raise NotFoundError(f"Report job {job_id} not found.")
@@ -237,12 +237,12 @@ async def download_report(
     from app.services.storage_service import get_storage_service
 
     storage = get_storage_service()
-    url = storage.presigned_get_url(job.s3_key, expires=3600)
+    pdf_bytes = storage.download_object(job.s3_key)
     filename = job.s3_key.split("/")[-1]
-    return ReportDownloadUrlResponse(
-        download_url=url,
-        expires_in_seconds=3600,
-        filename=filename,
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
