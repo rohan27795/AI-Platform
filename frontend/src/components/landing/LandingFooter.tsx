@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Shield, Github, Twitter, Linkedin, Send, Loader2 } from 'lucide-react';
-import { API_BASE_URL, API_V1 } from '@/lib/constants';
+import { getBrowserApiV1Root } from '@/lib/apiOrigin';
 
 const footerLinks = {
   Developers: [
@@ -45,7 +45,7 @@ export function LandingFooter() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE_URL}${API_V1}/newsletter`, {
+      const res = await fetch(`${getBrowserApiV1Root()}/newsletter`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmed }),

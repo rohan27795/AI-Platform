@@ -4,7 +4,14 @@ import { WS_URL } from '@/lib/constants';
 let socket: Socket | null = null;
 
 function socketOrigin(): string | undefined {
-  const w = WS_URL.trim();
+  let w = WS_URL.trim();
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:' && w.startsWith('http://')) {
+    try {
+      w = new URL(w).origin.replace('http:', 'https:');
+    } catch {
+      /* keep */
+    }
+  }
   if (w) return w;
   if (typeof window !== 'undefined') return window.location.origin;
   return undefined;

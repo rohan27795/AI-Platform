@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { API_BASE_URL, API_V1 } from '@/lib/constants';
+import { getBrowserApiV1Root } from '@/lib/apiOrigin';
 
 export interface ApiError {
   code: string;
@@ -24,6 +25,9 @@ export class ApiClient {
     });
 
     this.instance.interceptors.request.use((config) => {
+      if (typeof window !== 'undefined') {
+        config.baseURL = getBrowserApiV1Root();
+      }
       const token = this.getToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -76,7 +80,7 @@ export class ApiClient {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) return false;
     try {
-      const response = await axios.post(`${API_BASE_URL}${API_V1}/auth/refresh`, {
+      const response = await axios.post(`${getBrowserApiV1Root()}/auth/refresh`, {
         refresh_token: refreshToken,
       });
       const { access_token, refresh_token } = response.data.data;

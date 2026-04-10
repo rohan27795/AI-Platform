@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api';
-import { API_BASE_URL, API_V1 } from '@/lib/constants';
+import { getBrowserApiV1Root } from '@/lib/apiOrigin';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,7 +115,7 @@ export default function ReportsPage() {
     setDownloadingId(job.id);
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-      const url = `${API_BASE_URL}${API_V1}/reports/${job.id}/download`;
+      const url = `${getBrowserApiV1Root()}/reports/${job.id}/download`;
       const res = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });

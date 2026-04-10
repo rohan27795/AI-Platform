@@ -1,4 +1,4 @@
-import { API_BASE_URL, API_V1 } from '@/lib/constants';
+import { getBrowserApiV1Root } from '@/lib/apiOrigin';
 
 /**
  * Fetches the HTML invoice (not JSON-wrapped). Uses Bearer token from localStorage.
@@ -9,7 +9,7 @@ export async function downloadBillingInvoice(paymentId: string): Promise<void> {
   if (!token) {
     throw new Error('You must be signed in to download an invoice.');
   }
-  const url = `${API_BASE_URL}${API_V1}/billing/payments/${paymentId}/invoice`;
+  const url = `${getBrowserApiV1Root()}/billing/payments/${paymentId}/invoice`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
