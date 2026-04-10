@@ -85,7 +85,7 @@ export default function ReportsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isFetching, refetch } = useQuery<JobsResponse>({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery<JobsResponse>({
     queryKey: ['report-jobs', statusFilter, page],
     queryFn: () =>
       apiClient.get<JobsResponse>(`/reports`, {
@@ -220,6 +220,18 @@ export default function ReportsPage() {
               {Array.from({ length: 4 }).map((_, i) => (
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
+            </div>
+          ) : isError ? (
+            <div className="flex flex-col items-center justify-center py-16 gap-3">
+              <AlertCircle className="h-10 w-10 text-destructive opacity-60" />
+              <p className="text-sm font-medium text-destructive">Failed to load reports</p>
+              <p className="text-xs text-muted-foreground">
+                {(error as Error)?.message ?? 'An unexpected error occurred. Please try again.'}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                <RefreshCw className="h-4 w-4 mr-1.5" />
+                Retry
+              </Button>
             </div>
           ) : jobs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">

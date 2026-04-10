@@ -147,7 +147,13 @@ async def generate_report(
 ) -> ReportJobResponse:
     job = await report_service.create_job(db, body, current_user)
 
-    # Dispatch Celery task
+    # Dispatch Celery task.
+    # Import celery_app FIRST — report_tasks.py imports sync_session from
+    # app.core.sync_db (not celery_app), so the Celery application is never
+    # configured in the API container unless we import it explicitly here.
+    # Without this, apply_async silently uses Celery's default amqp://localhost
+    # broker and raises a connection error.
+    import app.workers.celery_app  # noqa: F401 — registers broker/backend config
     from app.workers.report_tasks import generate_report_pdf_task
 
     task = generate_report_pdf_task.apply_async(
@@ -187,6 +193,63 @@ async def list_report_jobs(
         page=page,
         page_size=page_size,
     )
+
+
+# ── Templates — list ───────────────────────────────────────────────────────────
+# NOTE: Template routes MUST be registered before /{job_id} routes.
+# FastAPI matches paths in declaration order; if /{job_id} comes first,
+# the literal string "templates" is parsed as a UUID and the request
+# returns 422 Unprocessable Entity instead of reaching the templates handler.
+
+
+@router.get(
+    "/templates",
+    response_model=list[ReportTemplateResponse],
+    summary="List saved report templates",
+)
+async def list_templates(
+    current_user: AdminUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[ReportTemplateResponse]:
+    templates = await report_service.list_templates(db, current_user)
+    return [_template_to_response(t) for t in templates]
+
+
+# ── Templates — create ─────────────────────────────────────────────────────────
+
+
+@router.post(
+    "/templates",
+    response_model=ReportTemplateResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Save a new report template",
+)
+async def create_template(
+    body: ReportTemplateCreate,
+    current_user: AdminUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ReportTemplateResponse:
+    tmpl = await report_service.create_template(db, body, current_user)
+    return _template_to_response(tmpl)
+
+
+# ── Templates — delete ─────────────────────────────────────────────────────────
+
+
+@router.delete(
+    "/templates/{template_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    summary="Delete a saved report template",
+)
+async def delete_template(
+    template_id: uuid.UUID,
+    current_user: AdminUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> None:
+    deleted = await report_service.delete_template(db, template_id, current_user)
+    if not deleted:
+        raise NotFoundError(f"Template {template_id} not found.")
 
 
 # ── Get single job ─────────────────────────────────────────────────────────────
@@ -263,56 +326,3 @@ async def delete_report_job(
     deleted = await report_service.delete_job(db, job_id, current_user)
     if not deleted:
         raise NotFoundError(f"Report job {job_id} not found.")
-
-
-# ── Templates — list ───────────────────────────────────────────────────────────
-
-
-@router.get(
-    "/templates",
-    response_model=list[ReportTemplateResponse],
-    summary="List saved report templates",
-)
-async def list_templates(
-    current_user: AdminUser,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[ReportTemplateResponse]:
-    templates = await report_service.list_templates(db, current_user)
-    return [_template_to_response(t) for t in templates]
-
-
-# ── Templates — create ─────────────────────────────────────────────────────────
-
-
-@router.post(
-    "/templates",
-    response_model=ReportTemplateResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Save a new report template",
-)
-async def create_template(
-    body: ReportTemplateCreate,
-    current_user: AdminUser,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> ReportTemplateResponse:
-    tmpl = await report_service.create_template(db, body, current_user)
-    return _template_to_response(tmpl)
-
-
-# ── Templates — delete ─────────────────────────────────────────────────────────
-
-
-@router.delete(
-    "/templates/{template_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    response_model=None,
-    summary="Delete a saved report template",
-)
-async def delete_template(
-    template_id: uuid.UUID,
-    current_user: AdminUser,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> None:
-    deleted = await report_service.delete_template(db, template_id, current_user)
-    if not deleted:
-        raise NotFoundError(f"Template {template_id} not found.")
