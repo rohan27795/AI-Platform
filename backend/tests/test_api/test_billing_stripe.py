@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.billing import UserSubscription
 
-
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 
@@ -148,9 +147,7 @@ async def test_portal_session(client: AsyncClient) -> None:
     token, _ = await _register_and_login(client)
 
     mock_portal = MagicMock()
-    mock_portal.__getitem__ = lambda self, k: {
-        "url": "https://billing.stripe.com/test/portal"
-    }[k]
+    mock_portal.__getitem__ = lambda self, k: {"url": "https://billing.stripe.com/test/portal"}[k]
 
     mock_customer = MagicMock()
     mock_customer.__getitem__ = lambda self, k: {"id": "cus_portal123"}[k]
@@ -172,9 +169,7 @@ async def test_portal_session(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_webhook_checkout_completed(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_webhook_checkout_completed(client: AsyncClient, db_session: AsyncSession) -> None:
     _, user_id = await _register_and_login(client)
 
     # Seed a subscription row with a stripe_customer_id
@@ -243,9 +238,7 @@ async def test_webhook_checkout_completed(
 
 
 @pytest.mark.asyncio
-async def test_webhook_invoice_paid(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_webhook_invoice_paid(client: AsyncClient, db_session: AsyncSession) -> None:
     _, user_id = await _register_and_login(client)
 
     sub = await db_session.scalar(
@@ -302,9 +295,7 @@ async def test_webhook_invoice_paid(
 
 
 @pytest.mark.asyncio
-async def test_webhook_subscription_deleted(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_webhook_subscription_deleted(client: AsyncClient, db_session: AsyncSession) -> None:
     _, user_id = await _register_and_login(client)
 
     sub = await db_session.scalar(

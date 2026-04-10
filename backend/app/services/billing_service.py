@@ -42,9 +42,7 @@ async def record_newsletter_signup(db: AsyncSession, email: str) -> tuple[bool, 
     if not _EMAIL_RE.match(normalized):
         raise ValidationError("Enter a valid email address.")
 
-    existing = await db.scalar(
-        select(NewsletterSignup).where(NewsletterSignup.email == normalized)
-    )
+    existing = await db.scalar(select(NewsletterSignup).where(NewsletterSignup.email == normalized))
     if existing:
         return False, "You're already subscribed — thanks!"
 
@@ -54,12 +52,8 @@ async def record_newsletter_signup(db: AsyncSession, email: str) -> tuple[bool, 
     return True, "Thanks — you're on the list."
 
 
-async def ensure_default_subscription(
-    db: AsyncSession, user_id: uuid.UUID
-) -> UserSubscription:
-    row = await db.scalar(
-        select(UserSubscription).where(UserSubscription.user_id == user_id)
-    )
+async def ensure_default_subscription(db: AsyncSession, user_id: uuid.UUID) -> UserSubscription:
+    row = await db.scalar(select(UserSubscription).where(UserSubscription.user_id == user_id))
     if row:
         return row
     sub = UserSubscription(
@@ -159,9 +153,7 @@ def _prev_window_start(period: RevenuePeriod, current_start: datetime) -> dateti
     return now - timedelta(days=730)
 
 
-async def admin_revenue_summary(
-    db: AsyncSession, period: RevenuePeriod
-) -> dict[str, Any]:
+async def admin_revenue_summary(db: AsyncSession, period: RevenuePeriod) -> dict[str, Any]:
     """Paid payments only; series buckets computed in Python for SQLite + PostgreSQL."""
     start = _bucket_start(period)
     now = _utc_now()
@@ -169,9 +161,7 @@ async def admin_revenue_summary(
     paid = BillingPayment.status == PaymentStatus.PAID.value
 
     if period == "all":
-        current_q = select(
-            func.coalesce(func.sum(BillingPayment.amount_cents), 0)
-        ).where(paid)
+        current_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(paid)
         total_current = int(await db.scalar(current_q) or 0)
         mid = now - timedelta(days=365)
         first_half = int(
@@ -199,9 +189,9 @@ async def admin_revenue_summary(
         prev_out = first_half if (first_half or second_half) else None
     else:
         prev_start = _prev_window_start(period, start)
-        current_q = select(
-            func.coalesce(func.sum(BillingPayment.amount_cents), 0)
-        ).where(paid, BillingPayment.paid_at >= start, BillingPayment.paid_at <= now)
+        current_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(
+            paid, BillingPayment.paid_at >= start, BillingPayment.paid_at <= now
+        )
         total_current = int(await db.scalar(current_q) or 0)
 
         prev_q = select(func.coalesce(func.sum(BillingPayment.amount_cents), 0)).where(
@@ -278,10 +268,7 @@ async def list_subscribers_union(
     count_total = await db.scalar(select(func.count()).select_from(unioned)) or 0
 
     page_stmt = (
-        select(unioned)
-        .order_by(unioned.c.created_at.desc())
-        .offset(offset)
-        .limit(page_size)
+        select(unioned).order_by(unioned.c.created_at.desc()).offset(offset).limit(page_size)
     )
     rows = (await db.execute(page_stmt)).mappings().all()
     out: list[dict[str, Any]] = []
@@ -293,9 +280,7 @@ async def list_subscribers_union(
                 "name": r["name"],
                 "role": r["role"],
                 "user_id": (
-                    uid
-                    if isinstance(uid, uuid.UUID)
-                    else (uuid.UUID(str(uid)) if uid else None)
+                    uid if isinstance(uid, uuid.UUID) else (uuid.UUID(str(uid)) if uid else None)
                 ),
                 "source": r["source"],
                 "created_at": r["created_at"],
@@ -461,9 +446,7 @@ async def create_checkout_session(db: AsyncSession, user: User, plan_key: str) -
         line_items=[{"price": price_id, "quantity": 1}],
         success_url=settings.STRIPE_SUCCESS_URL,
         cancel_url=settings.STRIPE_CANCEL_URL,
-        subscription_data={
-            "metadata": {"user_id": str(user.id), "plan_key": plan_key}
-        },
+        subscription_data={"metadata": {"user_id": str(user.id), "plan_key": plan_key}},
     )
     logger.info(
         "stripe_checkout_created",
@@ -489,19 +472,13 @@ async def create_portal_session(db: AsyncSession, user: User) -> str:
     return session.url
 
 
-async def _sub_by_customer(
-    db: AsyncSession, stripe_customer_id: str
-) -> UserSubscription | None:
+async def _sub_by_customer(db: AsyncSession, stripe_customer_id: str) -> UserSubscription | None:
     return await db.scalar(
-        select(UserSubscription).where(
-            UserSubscription.stripe_customer_id == stripe_customer_id
-        )
+        select(UserSubscription).where(UserSubscription.stripe_customer_id == stripe_customer_id)
     )
 
 
-async def sync_subscription_from_stripe(
-    db: AsyncSession, stripe_subscription: Any
-) -> None:
+async def sync_subscription_from_stripe(db: AsyncSession, stripe_subscription: Any) -> None:
     """Upsert UserSubscription from a Stripe subscription object (SDK v10+)."""
     # Use attribute access for Stripe SDK v10+ objects (no longer dict-like)
     customer_id: str = stripe_subscription.customer
@@ -519,9 +496,7 @@ async def sync_subscription_from_stripe(
     metadata: dict[str, str] = (metadata_obj._data if metadata_obj else None) or {}
 
     plan_key = metadata.get("plan_key") or _price_id_to_plan(stripe_subscription)
-    period_end = (
-        datetime.fromtimestamp(period_end_ts, tz=UTC) if period_end_ts else None
-    )
+    period_end = datetime.fromtimestamp(period_end_ts, tz=UTC) if period_end_ts else None
 
     # Map Stripe status to our status
     status_map = {
@@ -540,9 +515,7 @@ async def sync_subscription_from_stripe(
         user_id_str = metadata.get("user_id")
         if user_id_str:
             sub = await db.scalar(
-                select(UserSubscription).where(
-                    UserSubscription.user_id == uuid.UUID(user_id_str)
-                )
+                select(UserSubscription).where(UserSubscription.user_id == uuid.UUID(user_id_str))
             )
     if sub is None:
         logger.warning("stripe_sync_no_sub_found", customer_id=customer_id)
@@ -562,9 +535,7 @@ async def sync_subscription_from_stripe(
     )
 
 
-async def record_payment_from_invoice(
-    db: AsyncSession, stripe_invoice: Any
-) -> None:
+async def record_payment_from_invoice(db: AsyncSession, stripe_invoice: Any) -> None:
     """Create a BillingPayment row from a paid Stripe invoice (SDK v10+)."""
     if getattr(stripe_invoice, "status", None) != "paid":
         return
@@ -617,9 +588,7 @@ async def record_payment_from_invoice(
     )
 
 
-async def handle_payment_failed(
-    db: AsyncSession, stripe_invoice: Any
-) -> None:
+async def handle_payment_failed(db: AsyncSession, stripe_invoice: Any) -> None:
     """Mark subscription as past_due when a payment fails."""
     customer_id: str = stripe_invoice.customer
     sub = await _sub_by_customer(db, customer_id)
@@ -635,9 +604,7 @@ async def handle_payment_failed(
     )
 
 
-async def sync_subscription_from_customer(
-    db: AsyncSession, user: User
-) -> dict[str, Any]:
+async def sync_subscription_from_customer(db: AsyncSession, user: User) -> dict[str, Any]:
     """Pull the latest active subscription from Stripe and update the DB.
 
     Called immediately after a successful Stripe Checkout redirect so the UI

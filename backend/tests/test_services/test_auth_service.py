@@ -12,9 +12,7 @@ from app.core.exceptions import ConflictError, UnauthorizedError
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 
-def _make_user(
-    user_id: str | None = None, email: str = "user@test.com", active: bool = True
-):
+def _make_user(user_id: str | None = None, email: str = "user@test.com", active: bool = True):
     user = MagicMock()
     user.id = uuid.UUID(user_id) if user_id else uuid.uuid4()
     user.email = email
@@ -129,12 +127,8 @@ class TestLogin:
 
         with (
             patch("app.services.auth_service.verify_password", return_value=True),
-            patch(
-                "app.services.auth_service.create_access_token", return_value="access"
-            ),
-            patch(
-                "app.services.auth_service.create_refresh_token", return_value="refresh"
-            ),
+            patch("app.services.auth_service.create_access_token", return_value="access"),
+            patch("app.services.auth_service.create_refresh_token", return_value="refresh"),
             patch("app.services.auth_service.refresh_token_key", return_value="key:r"),
             patch("app.services.auth_service.UserResponse") as MockUserResp,
             patch(
@@ -193,9 +187,7 @@ class TestRefreshTokens:
                 "app.services.auth_service.decode_token",
                 return_value={"type": "refresh", "sub": str(user.id)},
             ),
-            patch(
-                "app.services.auth_service.refresh_token_key", return_value="key:old"
-            ),
+            patch("app.services.auth_service.refresh_token_key", return_value="key:old"),
             patch(
                 "app.services.auth_service.create_access_token",
                 return_value="new_access",
@@ -238,9 +230,7 @@ class TestRefreshTokens:
         db = _make_db()
         redis = _make_redis()
 
-        with patch(
-            "app.services.auth_service.decode_token", return_value={"type": "access"}
-        ):
+        with patch("app.services.auth_service.decode_token", return_value={"type": "access"}):
             service = AuthService(db=db, redis=redis)
             with pytest.raises(UnauthorizedError, match="token type"):
                 await service.refresh_tokens("access_token_passed_as_refresh")

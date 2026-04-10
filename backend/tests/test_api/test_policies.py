@@ -20,9 +20,7 @@ _POLICY_PAYLOAD = {
 
 @pytest.mark.asyncio
 async def test_list_policies_empty(client: AsyncClient, admin_token: str) -> None:
-    resp = await client.get(
-        POLICIES_URL, headers={"Authorization": f"Bearer {admin_token}"}
-    )
+    resp = await client.get(POLICIES_URL, headers={"Authorization": f"Bearer {admin_token}"})
     assert resp.status_code == 200
     assert resp.json()["data"]["items"] == []
 

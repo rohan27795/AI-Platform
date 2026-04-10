@@ -94,6 +94,4 @@ class ModerationQueueItem(Base, UUIDMixin, TimestampMixin):
     assigned_to: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)

@@ -78,10 +78,7 @@ async def test_summary_llm_failure_returns_fallback():
         content_summary="Some content.",
         _llm=llm,
     )
-    assert (
-        "failed" in result.executive_summary.lower()
-        or "Summary" in result.executive_summary
-    )
+    assert "failed" in result.executive_summary.lower() or "Summary" in result.executive_summary
     assert result.key_moments == []
     assert result.content_rating == "G"  # safe default on failure
 

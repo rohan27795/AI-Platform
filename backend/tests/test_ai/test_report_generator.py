@@ -26,9 +26,7 @@ def _fake_response(payload: dict) -> MagicMock:
 
 def _mock_client(return_value=None, side_effect=None) -> MagicMock:
     mc = MagicMock()
-    mc.chat.completions.create = AsyncMock(
-        return_value=return_value, side_effect=side_effect
-    )
+    mc.chat.completions.create = AsyncMock(return_value=return_value, side_effect=side_effect)
     return mc
 
 

@@ -134,11 +134,7 @@ def dispatch_sync(
                     continue
 
                 # Quiet hours check (UTC hour)
-                if (
-                    pref
-                    and pref.quiet_hours_start is not None
-                    and pref.quiet_hours_end is not None
-                ):
+                if pref and pref.quiet_hours_start is not None and pref.quiet_hours_end is not None:
                     hour = datetime.now(UTC).hour
                     qs, qe = pref.quiet_hours_start, pref.quiet_hours_end
                     in_quiet = (qs <= qe and qs <= hour < qe) or (
@@ -275,16 +271,10 @@ async def dispatch_async(
                 continue
 
             # Quiet hours check
-            if (
-                pref
-                and pref.quiet_hours_start is not None
-                and pref.quiet_hours_end is not None
-            ):
+            if pref and pref.quiet_hours_start is not None and pref.quiet_hours_end is not None:
                 hour = datetime.now(UTC).hour
                 qs, qe = pref.quiet_hours_start, pref.quiet_hours_end
-                in_quiet = (qs <= qe and qs <= hour < qe) or (
-                    qs > qe and (hour >= qs or hour < qe)
-                )
+                in_quiet = (qs <= qe and qs <= hour < qe) or (qs > qe and (hour >= qs or hour < qe))
                 if in_quiet:
                     continue
 

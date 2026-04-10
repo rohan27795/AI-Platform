@@ -56,9 +56,7 @@ async def create_alert(
     logger.info("alert_created", alert_id=str(alert.id), stream_id=str(stream_id))
 
     # Look up stream owner and notify
-    stream_result = await db.execute(
-        select(LiveStream).where(LiveStream.id == stream_id)
-    )
+    stream_result = await db.execute(select(LiveStream).where(LiveStream.id == stream_id))
     stream = stream_result.scalar_one_or_none()
     if stream:
         from app.models.user import User
@@ -68,10 +66,7 @@ async def create_alert(
             from app.services.notification_dispatcher import dispatch_async
 
             notif_channels = ["in_app"]
-            if (
-                severity in (AlertSeverity.HIGH, AlertSeverity.CRITICAL)
-                and owner.whatsapp_number
-            ):
+            if severity in (AlertSeverity.HIGH, AlertSeverity.CRITICAL) and owner.whatsapp_number:
                 notif_channels.append("whatsapp")
             if severity == AlertSeverity.CRITICAL:
                 notif_channels.append("email")
@@ -156,7 +151,5 @@ async def dismiss_all_alerts(
     q = q.values(is_dismissed=True)
 
     result = await db.execute(q)
-    logger.info(
-        "all_alerts_dismissed", user_id=str(current_user.id), count=result.rowcount
-    )
+    logger.info("all_alerts_dismissed", user_id=str(current_user.id), count=result.rowcount)
     return {"dismissed": result.rowcount}

@@ -38,15 +38,11 @@ class LiveStream(Base, UUIDMixin, TimestampMixin):
     owner_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
     stopped_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     # Live moderation control
-    moderation_active: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False
-    )
+    moderation_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     moderation_started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -74,6 +70,4 @@ class Alert(Base, UUIDMixin, TimestampMixin):
     frame_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)

@@ -132,7 +132,7 @@ async def create_checkout(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"You already have an active {exc.current_plan.capitalize()} subscription. "
-                   "Use the billing portal to change or cancel your plan.",
+            "Use the billing portal to change or cancel your plan.",
         ) from exc
     except Exception as exc:
         logger.error("stripe_checkout_error", error=str(exc), user_id=str(current_user.id))

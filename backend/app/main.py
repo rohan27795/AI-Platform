@@ -103,9 +103,7 @@ sio = socketio.AsyncServer(
 
 
 @sio.event
-async def connect(
-    sid: str, environ: dict, auth: dict | None = None
-) -> None:  # noqa: ARG001
+async def connect(sid: str, environ: dict, auth: dict | None = None) -> None:  # noqa: ARG001
     pass
 
 

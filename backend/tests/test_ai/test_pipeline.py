@@ -147,9 +147,7 @@ async def test_pipeline_with_rejected_content():
         "transcript_excerpt": "",
     }
     responses = [
-        _chat_response(
-            {"category": "violence", "confidence": 0.88, "sub_categories": []}
-        ),
+        _chat_response({"category": "violence", "confidence": 0.88, "sub_categories": []}),
         _chat_response(_CONTENT_RESP),
         _chat_response(_META_RESP),
         _chat_response(safety_rejected),

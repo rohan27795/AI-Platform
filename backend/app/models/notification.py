@@ -94,9 +94,7 @@ class Notification(Base, UUIDMixin, TimestampMixin):
     )
     event_type: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     priority: Mapped[NotificationPriority] = mapped_column(
-        Enum(
-            NotificationPriority, name="notification_priority_enum", native_enum=False
-        ),
+        Enum(NotificationPriority, name="notification_priority_enum", native_enum=False),
         default=NotificationPriority.MEDIUM,
         nullable=False,
     )
@@ -113,15 +111,9 @@ class Notification(Base, UUIDMixin, TimestampMixin):
         nullable=False,
         index=True,
     )
-    scheduled_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    sent_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    read_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Delivery metadata (e.g. SendGrid message_id, Twilio SID)
     delivery_meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)
@@ -130,9 +122,7 @@ class Notification(Base, UUIDMixin, TimestampMixin):
     retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     # Multi-tenancy
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
 
 
 # ── NotificationPreference ────────────────────────────────────────────────────
@@ -170,6 +160,4 @@ class NotificationPreference(Base, UUIDMixin, TimestampMixin):
         nullable=False,
     )
 
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)

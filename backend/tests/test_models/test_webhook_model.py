@@ -56,9 +56,7 @@ class TestWebhookEndpointModel:
         await db_session.flush()
 
         result = await db_session.execute(
-            select(WebhookEndpoint).where(
-                WebhookEndpoint.url == "https://example.com/events"
-            )
+            select(WebhookEndpoint).where(WebhookEndpoint.url == "https://example.com/events")
         )
         w = result.scalar_one()
 
@@ -82,9 +80,7 @@ class TestWebhookEndpointModel:
         await db_session.flush()
 
         result = await db_session.execute(
-            select(WebhookEndpoint).where(
-                WebhookEndpoint.url == "https://example.com/stats"
-            )
+            select(WebhookEndpoint).where(WebhookEndpoint.url == "https://example.com/stats")
         )
         w = result.scalar_one()
 
@@ -106,9 +102,7 @@ class TestWebhookEndpointModel:
         await db_session.flush()
 
         result = await db_session.execute(
-            select(WebhookEndpoint).where(
-                WebhookEndpoint.url == "https://example.com/secure"
-            )
+            select(WebhookEndpoint).where(WebhookEndpoint.url == "https://example.com/secure")
         )
         w = result.scalar_one()
         assert w.secret == "whsec_supersecretvalue"

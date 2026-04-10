@@ -43,15 +43,11 @@ def _ownership_filters(current_user, filter_user_id: uuid.UUID | None = None) ->
     """Return additional WHERE clauses to scope events by video ownership."""
     if current_user.role != UserRole.ADMIN:
         return [
-            AnalyticsEvent.video_id.in_(
-                select(Video.id).where(Video.owner_id == current_user.id)
-            )
+            AnalyticsEvent.video_id.in_(select(Video.id).where(Video.owner_id == current_user.id))
         ]
     if filter_user_id:
         return [
-            AnalyticsEvent.video_id.in_(
-                select(Video.id).where(Video.owner_id == filter_user_id)
-            )
+            AnalyticsEvent.video_id.in_(select(Video.id).where(Video.owner_id == filter_user_id))
         ]
     return []
 
@@ -188,9 +184,7 @@ async def get_violations(
         .group_by(AnalyticsEvent.event_date)
         .order_by(AnalyticsEvent.event_date)
     )
-    time_series = [
-        ViolationDataPoint(date=row.event_date, count=row.cnt) for row in ts_result
-    ]
+    time_series = [ViolationDataPoint(date=row.event_date, count=row.cnt) for row in ts_result]
 
     # Category breakdown
     cat_result = await db.execute(

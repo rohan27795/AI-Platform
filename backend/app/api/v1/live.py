@@ -188,9 +188,7 @@ async def start_moderation(
     if not stream:
         raise NotFoundError("LiveStream", str(stream_id))
     if stream.status != StreamStatus.ACTIVE:
-        raise HTTPException(
-            status_code=400, detail="Stream must be active to start moderation."
-        )
+        raise HTTPException(status_code=400, detail="Stream must be active to start moderation.")
 
     stream.moderation_active = True
     stream.moderation_started_at = datetime.now(UTC)
@@ -262,9 +260,7 @@ async def submit_frames(
     if not stream:
         raise NotFoundError("LiveStream", str(stream_id))
     if not stream.moderation_active:
-        raise HTTPException(
-            status_code=409, detail="Moderation is not active for this stream."
-        )
+        raise HTTPException(status_code=409, detail="Moderation is not active for this stream.")
 
     # Per-stream frame submission rate limit
     sid = str(stream_id)

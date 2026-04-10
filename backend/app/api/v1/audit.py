@@ -80,9 +80,7 @@ async def list_moderation_audit(
     total_result = await db.execute(select(func.count()).select_from(base.subquery()))
     total = total_result.scalar_one()
 
-    q = select(ModerationResult, Video).join(
-        Video, ModerationResult.video_id == Video.id
-    )
+    q = select(ModerationResult, Video).join(Video, ModerationResult.video_id == Video.id)
     if status:
         q = q.where(ModerationResult.status == status)
     q = q.order_by(desc(ModerationResult.created_at)).offset(skip).limit(limit)
@@ -109,9 +107,7 @@ async def list_moderation_audit(
         st = mod_result.status
         status_str = st.value if hasattr(st, "value") else str(st)
         ra = mod_result.review_action
-        review_action_str = (
-            ra.value if ra is not None and hasattr(ra, "value") else None
-        )
+        review_action_str = ra.value if ra is not None and hasattr(ra, "value") else None
         items.append(
             ModerationAuditEntry(
                 moderation_result_id=mod_result.id,

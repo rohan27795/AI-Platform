@@ -22,9 +22,7 @@ async def _get_token(client: AsyncClient) -> str:
     return resp.json()["data"]["access_token"]
 
 
-async def _create_video(
-    client: AsyncClient, token: str, title: str = "Test Video"
-) -> dict:
+async def _create_video(client: AsyncClient, token: str, title: str = "Test Video") -> dict:
     resp = await client.post(
         VIDEOS_URL,
         json={"title": title, "s3_key": "uploads/test/file.mp4"},
@@ -86,9 +84,7 @@ async def test_get_video(client: AsyncClient) -> None:
     created = await _create_video(client, token)
     vid_id = created["id"]
 
-    resp = await client.get(
-        f"{VIDEOS_URL}/{vid_id}", headers={"Authorization": f"Bearer {token}"}
-    )
+    resp = await client.get(f"{VIDEOS_URL}/{vid_id}", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
     assert resp.json()["data"]["id"] == vid_id
 

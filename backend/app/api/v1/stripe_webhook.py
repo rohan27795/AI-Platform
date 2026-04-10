@@ -46,9 +46,7 @@ async def stripe_webhook(
     sig_header = request.headers.get("stripe-signature", "")
 
     try:
-        event = stripe.Webhook.construct_event(
-            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
-        )
+        event = stripe.Webhook.construct_event(payload, sig_header, settings.STRIPE_WEBHOOK_SECRET)
     except stripe.error.SignatureVerificationError as exc:
         logger.warning("stripe_webhook_invalid_signature")
         raise HTTPException(
@@ -89,9 +87,7 @@ async def stripe_webhook(
         customer_id: str = data.customer
         deleted_sub_id: str = data.id
         sub = await db.scalar(
-            select(UserSubscription).where(
-                UserSubscription.stripe_customer_id == customer_id
-            )
+            select(UserSubscription).where(UserSubscription.stripe_customer_id == customer_id)
         )
         if sub:
             # Only reset to free if the deleted subscription is the user's

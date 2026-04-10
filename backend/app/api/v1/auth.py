@@ -234,9 +234,7 @@ async def login(
             user=user,
             failure_reason="account_blocked",
         )
-        raise ForbiddenError(
-            "Your account has been permanently blocked. Contact an administrator."
-        )
+        raise ForbiddenError("Your account has been permanently blocked. Contact an administrator.")
 
     if not user.is_active:
         await _log_access_and_commit(
@@ -248,9 +246,7 @@ async def login(
             user=user,
             failure_reason="account_suspended",
         )
-        raise ForbiddenError(
-            "Your account has been suspended. Contact an administrator."
-        )
+        raise ForbiddenError("Your account has been suspended. Contact an administrator.")
 
     # Success
     user_id = str(user.id)
@@ -307,9 +303,7 @@ async def refresh(
         raise UnauthorizedError("Refresh token has been revoked or expired.")
 
     result = await db.execute(
-        select(User).where(
-            User.id == uuid.UUID(stored_user_id), User.is_active.is_(True)
-        )
+        select(User).where(User.id == uuid.UUID(stored_user_id), User.is_active.is_(True))
     )
     user = result.scalar_one_or_none()
     if user is None:
@@ -442,9 +436,7 @@ async def forgot_password(
                 expires_minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES,
             )
         except Exception as exc:
-            logger.error(
-                "forgot_password_email_failed", user_id=str(user.id), error=str(exc)
-            )
+            logger.error("forgot_password_email_failed", user_id=str(user.id), error=str(exc))
 
         logger.info("forgot_password_token_issued", user_id=str(user.id))
 
@@ -484,9 +476,7 @@ async def reset_password(
         raise UnauthorizedError("This password reset link has already been used.")
 
     if reset_token.expires_at.replace(tzinfo=UTC) < datetime.now(UTC):
-        raise UnauthorizedError(
-            "This password reset link has expired. Please request a new one."
-        )
+        raise UnauthorizedError("This password reset link has expired. Please request a new one.")
 
     user_result = await db.execute(
         select(User).where(User.id == reset_token.user_id, User.is_active.is_(True))
@@ -520,6 +510,4 @@ async def reset_password(
             error=str(exc),
         )
 
-    return MessageResponse(
-        message="Your password has been reset successfully. You can now log in."
-    )
+    return MessageResponse(message="Your password has been reset successfully. You can now log in.")

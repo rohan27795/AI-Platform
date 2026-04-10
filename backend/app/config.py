@@ -18,12 +18,8 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # ── Database ─────────────────────────────────────────────
-    DATABASE_URL: str = (
-        "postgresql+asyncpg://postgres:postgres@localhost:5432/vidshield"
-    )
-    DATABASE_URL_SYNC: str = (
-        "postgresql+psycopg2://postgres:postgres@localhost:5432/vidshield"
-    )
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/vidshield"
+    DATABASE_URL_SYNC: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/vidshield"
 
     # ── Redis ────────────────────────────────────────────────
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -79,7 +75,6 @@ class Settings(BaseSettings):
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_WHATSAPP_NUMBER: str = "whatsapp:+14155238886"
 
-
     # -- Stripe ----------------------------------------------------
     STRIPE_SECRET_KEY: str = ""
     STRIPE_PUBLISHABLE_KEY: str = ""
@@ -88,7 +83,6 @@ class Settings(BaseSettings):
     STRIPE_GROWTH_PRICE_ID: str = ""
     STRIPE_SUCCESS_URL: str = "http://localhost:3000/dashboard/billing?success=true"
     STRIPE_CANCEL_URL: str = "http://localhost:3000/dashboard/billing?canceled=true"
-
 
     # ── Sentry ───────────────────────────────────────────────────────────────
     SENTRY_DSN: str = ""

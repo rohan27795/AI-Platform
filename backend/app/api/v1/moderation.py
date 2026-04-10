@@ -55,9 +55,7 @@ async def list_queue(
 ) -> PaginatedQueue:
     base_query = select(ModerationQueueItem)
     if current_user.tenant_id:
-        base_query = base_query.where(
-            ModerationQueueItem.tenant_id == current_user.tenant_id
-        )
+        base_query = base_query.where(ModerationQueueItem.tenant_id == current_user.tenant_id)
     if status_filter:
         base_query = base_query.where(ModerationQueueItem.status == status_filter)
     # Non-admin users only see queue items for their own videos
@@ -68,9 +66,7 @@ async def list_queue(
             )
         )
 
-    count_result = await db.execute(
-        select(func.count()).select_from(base_query.subquery())
-    )
+    count_result = await db.execute(select(func.count()).select_from(base_query.subquery()))
     total = count_result.scalar_one()
 
     result = await db.execute(
@@ -88,9 +84,7 @@ async def list_queue(
 
     mod_results: dict = {}
     if result_ids:
-        mr = await db.execute(
-            select(ModerationResult).where(ModerationResult.id.in_(result_ids))
-        )
+        mr = await db.execute(select(ModerationResult).where(ModerationResult.id.in_(result_ids)))
         mod_results = {r.id: r for r in mr.scalars().all()}
 
     video_titles: dict = {}
@@ -100,11 +94,7 @@ async def list_queue(
 
     response_items = []
     for item in items:
-        mr = (
-            mod_results.get(item.moderation_result_id)
-            if item.moderation_result_id
-            else None
-        )
+        mr = mod_results.get(item.moderation_result_id) if item.moderation_result_id else None
         response_items.append(
             ModerationQueueItemResponse(
                 id=item.id,
@@ -145,9 +135,7 @@ async def get_moderation_result(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ModerationResultResponse:
-    result = await db.execute(
-        select(ModerationResult).where(ModerationResult.video_id == video_id)
-    )
+    result = await db.execute(select(ModerationResult).where(ModerationResult.video_id == video_id))
     moderation = result.scalar_one_or_none()
     if not moderation:
         raise NotFoundError("ModerationResult", str(video_id))
@@ -170,9 +158,7 @@ async def submit_review(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ModerationResultResponse:
     # Try by ModerationResult.id first
-    result = await db.execute(
-        select(ModerationResult).where(ModerationResult.id == moderation_id)
-    )
+    result = await db.execute(select(ModerationResult).where(ModerationResult.id == moderation_id))
     moderation = result.scalar_one_or_none()
 
     # Fallback: caller may have passed a queue item ID instead of a result ID
@@ -194,9 +180,7 @@ async def submit_review(
             if not moderation:
                 # FK is null or stale — find by video_id and repair the link
                 mr_result = await db.execute(
-                    select(ModerationResult).where(
-                        ModerationResult.video_id == queue_item.video_id
-                    )
+                    select(ModerationResult).where(ModerationResult.video_id == queue_item.video_id)
                 )
                 moderation = mr_result.scalar_one_or_none()
                 if moderation:
@@ -252,9 +236,7 @@ async def override_decision(
     current_user: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ModerationResultResponse:
-    result = await db.execute(
-        select(ModerationResult).where(ModerationResult.id == moderation_id)
-    )
+    result = await db.execute(select(ModerationResult).where(ModerationResult.id == moderation_id))
     moderation = result.scalar_one_or_none()
     if not moderation:
         raise NotFoundError("ModerationResult", str(moderation_id))
@@ -335,6 +317,4 @@ async def delete_queue_item(
 
     await db.delete(item)
     await db.commit()
-    logger.info(
-        "queue_item_deleted", item_id=str(item_id), user_id=str(current_user.id)
-    )
+    logger.info("queue_item_deleted", item_id=str(item_id), user_id=str(current_user.id))

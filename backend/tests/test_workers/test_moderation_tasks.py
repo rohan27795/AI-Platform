@@ -56,9 +56,7 @@ class TestRunModerationTask:
 
     @patch("app.workers.moderation_tasks.sync_session")
     @patch("app.workers.moderation_tasks.asyncio.run")
-    def test_escalated_decision_sets_escalated_status(
-        self, mock_run, mock_sync_session
-    ):
+    def test_escalated_decision_sets_escalated_status(self, mock_run, mock_sync_session):
         workflow_result = MagicMock()
         workflow_result.decision.value = "escalated"
         workflow_result.confidence = 0.45
@@ -111,9 +109,7 @@ class TestApplyPolicyTask:
         mock_db = MagicMock()
         mock_db.__enter__ = lambda s: mock_db
         mock_db.__exit__ = MagicMock(return_value=False)
-        mock_db.get.side_effect = lambda model, _id: (
-            mod if model is ModerationResult else policy
-        )
+        mock_db.get.side_effect = lambda model, _id: (mod if model is ModerationResult else policy)
         mock_sync_session.return_value = mock_db
 
         from app.workers.moderation_tasks import apply_policy_task
@@ -150,9 +146,7 @@ class TestApplyPolicyTask:
         mock_db = MagicMock()
         mock_db.__enter__ = lambda s: mock_db
         mock_db.__exit__ = MagicMock(return_value=False)
-        mock_db.get.side_effect = lambda model, _id: (
-            mod if model is ModerationResult else policy
-        )
+        mock_db.get.side_effect = lambda model, _id: (mod if model is ModerationResult else policy)
         mock_sync_session.return_value = mock_db
 
         from app.workers.moderation_tasks import apply_policy_task
@@ -185,9 +179,7 @@ class TestDispatchWebhooksTask:
             mock_db.__exit__ = MagicMock(return_value=False)
             call_count[0] += 1
             if call_count[0] == 1:
-                mock_db.query.return_value.filter.return_value.all.return_value = [
-                    endpoint
-                ]
+                mock_db.query.return_value.filter.return_value.all.return_value = [endpoint]
             else:
                 mock_db.get.return_value = endpoint
             return mock_db

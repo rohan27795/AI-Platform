@@ -114,9 +114,7 @@ async def create_template(
     db.add(template)
     await db.commit()
     await db.refresh(template)
-    logger.info(
-        "report_template_created", template_id=str(template.id), name=template.name
-    )
+    logger.info("report_template_created", template_id=str(template.id), name=template.name)
     return template
 
 
@@ -128,16 +126,12 @@ async def list_templates(db: AsyncSession, owner: User) -> list[ReportTemplate]:
             | (ReportTemplate.is_shared & (ReportTemplate.tenant_id == owner.tenant_id))
         ]
     result = await db.execute(
-        select(ReportTemplate)
-        .where(*filters)
-        .order_by(ReportTemplate.created_at.desc())
+        select(ReportTemplate).where(*filters).order_by(ReportTemplate.created_at.desc())
     )
     return list(result.scalars().all())
 
 
-async def delete_template(
-    db: AsyncSession, template_id: uuid.UUID, owner: User
-) -> bool:
+async def delete_template(db: AsyncSession, template_id: uuid.UUID, owner: User) -> bool:
     result = await db.execute(
         select(ReportTemplate).where(
             ReportTemplate.id == template_id,
@@ -178,9 +172,7 @@ async def create_job(
     return job
 
 
-async def get_job(
-    db: AsyncSession, job_id: uuid.UUID, requester: User
-) -> ReportJob | None:
+async def get_job(db: AsyncSession, job_id: uuid.UUID, requester: User) -> ReportJob | None:
     result = await db.execute(
         select(ReportJob).where(
             ReportJob.id == job_id,
@@ -212,9 +204,7 @@ async def list_jobs(
     return list(result.scalars().all()), total
 
 
-async def mark_job_generating(
-    db: AsyncSession, job_id: uuid.UUID, celery_task_id: str
-) -> None:
+async def mark_job_generating(db: AsyncSession, job_id: uuid.UUID, celery_task_id: str) -> None:
     result = await db.execute(select(ReportJob).where(ReportJob.id == job_id))
     job = result.scalar_one_or_none()
     if job:
@@ -241,9 +231,7 @@ async def mark_job_ready(
     logger.info("report_job_ready", job_id=str(job_id), s3_key=s3_key)
 
 
-async def mark_job_failed(
-    db: AsyncSession, job_id: uuid.UUID, error_message: str
-) -> None:
+async def mark_job_failed(db: AsyncSession, job_id: uuid.UUID, error_message: str) -> None:
     result = await db.execute(select(ReportJob).where(ReportJob.id == job_id))
     job = result.scalar_one_or_none()
     if job:
@@ -320,9 +308,7 @@ async def _moderation_summary(
     if rf.date_from:
         base.append(
             ModerationResult.created_at
-            >= datetime(
-                rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC
-            )
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
         )
     if rf.date_to:
         base.append(
@@ -401,9 +387,7 @@ async def _video_activity(
     if rf.date_from:
         base.append(
             Video.created_at
-            >= datetime(
-                rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC
-            )
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
         )
     if rf.date_to:
         base.append(
@@ -457,9 +441,7 @@ async def _video_activity(
         "by_status": {},
     }
     status_result = await db.execute(
-        select(Video.status, func.count().label("cnt"))
-        .where(*base)
-        .group_by(Video.status)
+        select(Video.status, func.count().label("cnt")).where(*base).group_by(Video.status)
     )
     for s_row in status_result:
         summary["by_status"][s_row.status.value] = s_row.cnt
@@ -476,9 +458,7 @@ async def _user_activity(
     if rf.date_from:
         base.append(
             User.created_at
-            >= datetime(
-                rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC
-            )
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
         )
     if rf.date_to:
         base.append(
@@ -534,9 +514,7 @@ async def _agent_performance(
     if rf.date_from:
         base.append(
             AgentAuditLog.created_at
-            >= datetime(
-                rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC
-            )
+            >= datetime(rf.date_from.year, rf.date_from.month, rf.date_from.day, tzinfo=UTC)
         )
     if rf.date_to:
         base.append(
@@ -574,9 +552,7 @@ async def _agent_performance(
             "input_tokens": "—",  # not stored on agent_audit_logs
             "output_tokens": "—",
             "error_message": (
-                (al.output_summary or "—")
-                if al.status == AgentAuditStatus.FAILED
-                else "—"
+                (al.output_summary or "—") if al.status == AgentAuditStatus.FAILED else "—"
             ),
             "created_at": al.created_at.isoformat() if al.created_at else "—",
         }

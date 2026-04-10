@@ -21,9 +21,7 @@ def _mock_client(payload: dict | None = None, side_effect=None) -> MagicMock:
     resp.choices = [choice]
 
     client = MagicMock()
-    client.chat.completions.create = AsyncMock(
-        return_value=resp, side_effect=side_effect
-    )
+    client.chat.completions.create = AsyncMock(return_value=resp, side_effect=side_effect)
     return client
 
 
@@ -39,9 +37,7 @@ async def test_detect_objects_happy_path():
         "objects": ["person", "car", "tree"],
         "frame_detections": [["person", "car"], ["tree"]],
     }
-    result = await detect_objects(
-        [_FAKE_FRAME, _FAKE_FRAME], _client=_mock_client(payload)
-    )
+    result = await detect_objects([_FAKE_FRAME, _FAKE_FRAME], _client=_mock_client(payload))
 
     assert isinstance(result, ObjectDetectionResult)
     assert "person" in result.objects

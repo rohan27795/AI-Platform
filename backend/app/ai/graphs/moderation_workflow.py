@@ -116,9 +116,7 @@ async def load_context_node(state: ModerationWorkflowState) -> dict[str, Any]:
         logger.warning("moderation_workflow_no_summary", video_id=state.get("video_id"))
 
     return {
-        "confidence_threshold": state.get(
-            "confidence_threshold", _DEFAULT_CONFIDENCE_THRESHOLD
-        ),
+        "confidence_threshold": state.get("confidence_threshold", _DEFAULT_CONFIDENCE_THRESHOLD),
         "escalated": False,
         "errors": errors,
     }
@@ -139,9 +137,7 @@ async def run_moderation_node(state: ModerationWorkflowState) -> dict[str, Any]:
         )
         return {"chain_output": output.model_dump()}
     except Exception as exc:
-        logger.error(
-            "moderation_workflow_chain_error", video_id=video_id, error=str(exc)
-        )
+        logger.error("moderation_workflow_chain_error", video_id=video_id, error=str(exc))
         fallback = ModerationChainOutput(
             decision=ModerationDecision.NEEDS_REVIEW,
             reasoning=f"Chain call failed: {exc}",
@@ -189,9 +185,7 @@ async def escalate_node(state: ModerationWorkflowState) -> dict[str, Any]:
     )
     return {
         "final_decision": ModerationDecision.ESCALATED.value,
-        "final_severity": chain_out.get(
-            "overall_severity", ViolationSeverity.LOW.value
-        ),
+        "final_severity": chain_out.get("overall_severity", ViolationSeverity.LOW.value),
         "final_confidence": float(chain_out.get("confidence", 0.0)),
         "final_reasoning": (
             f"Escalated due to low confidence ({chain_out.get('confidence', 0):.2f} "
@@ -207,17 +201,11 @@ async def finalize_node(state: ModerationWorkflowState) -> dict[str, Any]:
     chain_out = state.get("chain_output") or {}
 
     return {
-        "final_decision": chain_out.get(
-            "decision", ModerationDecision.NEEDS_REVIEW.value
-        ),
-        "final_severity": chain_out.get(
-            "overall_severity", ViolationSeverity.LOW.value
-        ),
+        "final_decision": chain_out.get("decision", ModerationDecision.NEEDS_REVIEW.value),
+        "final_severity": chain_out.get("overall_severity", ViolationSeverity.LOW.value),
         "final_confidence": float(chain_out.get("confidence", 0.5)),
         "final_reasoning": chain_out.get("reasoning", ""),
-        "final_recommended_action": chain_out.get(
-            "recommended_action", "flag_for_review"
-        ),
+        "final_recommended_action": chain_out.get("recommended_action", "flag_for_review"),
     }
 
 

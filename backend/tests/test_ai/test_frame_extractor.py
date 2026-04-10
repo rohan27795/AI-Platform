@@ -142,9 +142,7 @@ def test_extract_frames_s3_url_downloads_then_extracts(mock_extract, mock_downlo
         frame_count_extracted=1,
     )
 
-    result = extract_frames(
-        "s3://my-bucket/video.mp4", interval_seconds=2.0, max_frames=5
-    )
+    result = extract_frames("s3://my-bucket/video.mp4", interval_seconds=2.0, max_frames=5)
 
     mock_download.assert_called_once_with("s3://my-bucket/video.mp4")
     mock_extract.assert_called_once()

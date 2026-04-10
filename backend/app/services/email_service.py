@@ -143,8 +143,7 @@ class EmailService:
         plain_body = (
             f"Hi {user_name},\n\n"
             f'Your video "{video_title}" moderation is complete.\n'
-            f"Decision: {status_label}\n"
-            + (f"View report: {report_url}\n" if report_url else "")
+            f"Decision: {status_label}\n" + (f"View report: {report_url}\n" if report_url else "")
         )
 
         return self.send(

@@ -90,9 +90,7 @@ def _download_from_s3(s3_url: str) -> str:
             return tmp.name
         except (BotoCoreError, ClientError) as exc:
             os.unlink(tmp.name)
-            raise FrameExtractionError(
-                f"S3 download failed for {s3_url}: {exc}"
-            ) from exc
+            raise FrameExtractionError(f"S3 download failed for {s3_url}: {exc}") from exc
 
 
 # ── Core extraction ───────────────────────────────────────────────────────────

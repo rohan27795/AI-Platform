@@ -32,26 +32,16 @@ def upgrade() -> None:
     )
 
     # Rename legacy plan_key values: pro -> starter, enterprise -> growth
-    op.execute(
-        "UPDATE user_subscriptions SET plan_key = 'starter' WHERE plan_key = 'pro'"
-    )
-    op.execute(
-        "UPDATE user_subscriptions SET plan_key = 'growth' WHERE plan_key = 'enterprise'"
-    )
+    op.execute("UPDATE user_subscriptions SET plan_key = 'starter' WHERE plan_key = 'pro'")
+    op.execute("UPDATE user_subscriptions SET plan_key = 'growth' WHERE plan_key = 'enterprise'")
 
     # Add past_due to allowed status values (stored as plain strings — no DB enum type)
 
 
 def downgrade() -> None:
-    op.drop_index(
-        "ix_user_subscriptions_stripe_customer_id", table_name="user_subscriptions"
-    )
+    op.drop_index("ix_user_subscriptions_stripe_customer_id", table_name="user_subscriptions")
     op.drop_column("user_subscriptions", "stripe_customer_id")
 
     # Reverse plan_key renames
-    op.execute(
-        "UPDATE user_subscriptions SET plan_key = 'pro' WHERE plan_key = 'starter'"
-    )
-    op.execute(
-        "UPDATE user_subscriptions SET plan_key = 'enterprise' WHERE plan_key = 'growth'"
-    )
+    op.execute("UPDATE user_subscriptions SET plan_key = 'pro' WHERE plan_key = 'starter'")
+    op.execute("UPDATE user_subscriptions SET plan_key = 'enterprise' WHERE plan_key = 'growth'")

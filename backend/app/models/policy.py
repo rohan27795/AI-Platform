@@ -21,13 +21,9 @@ class Policy(Base, UUIDMixin, TimestampMixin):
     rules: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     # Overall action for unmatched content
-    default_action: Mapped[str] = mapped_column(
-        String(64), default="allow", nullable=False
-    )
+    default_action: Mapped[str] = mapped_column(String(64), default="allow", nullable=False)
 
     owner_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
