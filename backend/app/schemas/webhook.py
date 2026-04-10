@@ -15,9 +15,7 @@ class WebhookCreate(BaseModel):
     def validate_events(self) -> "WebhookCreate":
         invalid = [e for e in self.events if e not in SUPPORTED_EVENTS]
         if invalid:
-            raise ValueError(
-                f"Unsupported events: {invalid}. Supported: {SUPPORTED_EVENTS}"
-            )
+            raise ValueError(f"Unsupported events: {invalid}. Supported: {SUPPORTED_EVENTS}")
         return self
 
 

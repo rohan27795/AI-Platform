@@ -55,9 +55,7 @@ class OrchestratorAgent(BaseAgent):
                     count=len(frames),
                 )
             except Exception as exc:
-                logger.error(
-                    "orchestrator_frame_error", video_id=video_id, error=str(exc)
-                )
+                logger.error("orchestrator_frame_error", video_id=video_id, error=str(exc))
                 errors.append(f"[orchestrator] Frame sampling failed: {exc}")
                 updates["frames"] = []
                 updates["frame_timestamps"] = []
@@ -74,9 +72,7 @@ class OrchestratorAgent(BaseAgent):
                     length=len(transcript),
                 )
             except Exception as exc:
-                logger.warning(
-                    "orchestrator_transcript_error", video_id=video_id, error=str(exc)
-                )
+                logger.warning("orchestrator_transcript_error", video_id=video_id, error=str(exc))
                 errors.append(f"[orchestrator] Transcription failed: {exc}")
                 updates["transcript"] = ""
                 updates["transcript_segments"] = []
@@ -96,11 +92,7 @@ class OrchestratorAgent(BaseAgent):
         """
         import asyncio
 
-        if (
-            not video_url
-            or video_url.startswith("http") is False
-            and not video_url.startswith("/")
-        ):
+        if not video_url or video_url.startswith("http") is False and not video_url.startswith("/"):
             # Return placeholder for test / stub environments
             return self._placeholder_frames(_TARGET_FRAMES)
 

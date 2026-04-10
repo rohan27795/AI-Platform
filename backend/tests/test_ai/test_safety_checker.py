@@ -26,9 +26,7 @@ def _fake_response(payload: dict) -> MagicMock:
 
 def _mock_client(return_value=None, side_effect=None) -> MagicMock:
     mc = MagicMock()
-    mc.chat.completions.create = AsyncMock(
-        return_value=return_value, side_effect=side_effect
-    )
+    mc.chat.completions.create = AsyncMock(return_value=return_value, side_effect=side_effect)
     return mc
 
 
@@ -47,9 +45,7 @@ async def test_safe_content_approved(agent):
         {
             "video_id": "v1",
             "content_analysis": {"summary": "Cooking tutorial"},
-            "scene_classifications": [
-                {"category": "safe", "confidence": 0.99, "timestamp": 0.0}
-            ],
+            "scene_classifications": [{"category": "safe", "confidence": 0.99, "timestamp": 0.0}],
             "policy_rules": [],
             "transcript": "Making pasta today.",
         }
@@ -87,9 +83,7 @@ async def test_violence_detected_rejected(agent):
             "scene_classifications": [
                 {"category": "violence", "confidence": 0.87, "timestamp": 12.0}
             ],
-            "policy_rules": [
-                {"category": "violence", "threshold": 0.5, "name": "no_violence"}
-            ],
+            "policy_rules": [{"category": "violence", "threshold": 0.5, "name": "no_violence"}],
             "transcript": "",
         }
     )
@@ -106,9 +100,7 @@ async def test_hard_stop_nudity_high_confidence(agent):
         {
             "video_id": "v3",
             "content_analysis": {},
-            "scene_classifications": [
-                {"category": "nudity", "confidence": 0.95, "timestamp": 5.0}
-            ],
+            "scene_classifications": [{"category": "nudity", "confidence": 0.95, "timestamp": 5.0}],
             "policy_rules": [],
             "transcript": "",
         }
@@ -143,9 +135,7 @@ async def test_zero_tolerance_policy_triggers_hard_stop(agent):
         {
             "video_id": "v5",
             "content_analysis": {},
-            "scene_classifications": [
-                {"category": "drugs", "confidence": 0.6, "timestamp": 3.0}
-            ],
+            "scene_classifications": [{"category": "drugs", "confidence": 0.6, "timestamp": 3.0}],
             "policy_rules": [{"category": "drugs", "threshold": 0}],
             "transcript": "",
         }

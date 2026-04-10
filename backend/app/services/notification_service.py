@@ -66,9 +66,7 @@ class NotificationService:
             WebhookListResponse schema.
         """
         q = select(WebhookEndpoint).where(WebhookEndpoint.owner_id == owner_id)
-        total = (
-            await self._db.scalar(select(func.count()).select_from(q.subquery())) or 0
-        )
+        total = await self._db.scalar(select(func.count()).select_from(q.subquery())) or 0
         result = await self._db.execute(q.order_by(WebhookEndpoint.created_at.desc()))
         endpoints = result.scalars().all()
 
@@ -221,15 +219,11 @@ class NotificationService:
             "X-VidShield-Event": "test",
         }
         if endpoint.secret:
-            headers["X-VidShield-Signature"] = _sign_payload(
-                endpoint.secret, payload_bytes
-            )
+            headers["X-VidShield-Signature"] = _sign_payload(endpoint.secret, payload_bytes)
 
         try:
             async with httpx.AsyncClient(timeout=_WEBHOOK_TEST_TIMEOUT) as http:
-                response = await http.post(
-                    endpoint.url, content=payload_bytes, headers=headers
-                )
+                response = await http.post(endpoint.url, content=payload_bytes, headers=headers)
 
             endpoint.total_deliveries += 1
             endpoint.last_delivery_at = datetime.now(UTC).isoformat()
@@ -246,9 +240,7 @@ class NotificationService:
 
         except httpx.RequestError as exc:
             endpoint.failed_deliveries += 1
-            logger.warning(
-                "webhook_test_failed", endpoint_id=str(endpoint_id), error=str(exc)
-            )
+            logger.warning("webhook_test_failed", endpoint_id=str(endpoint_id), error=str(exc))
             return f"Delivery failed: {exc}"
 
     # ── Event dispatch ─────────────────────────────────────────────────────────
@@ -273,6 +265,4 @@ class NotificationService:
         from app.workers.moderation_tasks import dispatch_webhooks_task
 
         dispatch_webhooks_task.delay(event=event, payload=payload, tenant_id=tenant_id)
-        logger.info(
-            "webhook_event_dispatched", webhook_event=event, tenant_id=tenant_id
-        )
+        logger.info("webhook_event_dispatched", webhook_event=event, tenant_id=tenant_id)

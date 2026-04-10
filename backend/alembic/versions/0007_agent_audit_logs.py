@@ -53,24 +53,14 @@ def upgrade() -> None:
     )
 
     op.create_index("ix_agent_audit_logs_agent_id", "agent_audit_logs", ["agent_id"])
-    op.create_index(
-        "ix_agent_audit_logs_action_type", "agent_audit_logs", ["action_type"]
-    )
+    op.create_index("ix_agent_audit_logs_action_type", "agent_audit_logs", ["action_type"])
     op.create_index("ix_agent_audit_logs_status", "agent_audit_logs", ["status"])
     op.create_index("ix_agent_audit_logs_input_ref", "agent_audit_logs", ["input_ref"])
-    op.create_index(
-        "ix_agent_audit_logs_triggered_by", "agent_audit_logs", ["triggered_by"]
-    )
+    op.create_index("ix_agent_audit_logs_triggered_by", "agent_audit_logs", ["triggered_by"])
     op.create_index("ix_agent_audit_logs_trace_id", "agent_audit_logs", ["trace_id"])
-    op.create_index(
-        "ix_agent_audit_logs_correlation_id", "agent_audit_logs", ["correlation_id"]
-    )
-    op.create_index(
-        "ix_agent_audit_logs_event_timestamp", "agent_audit_logs", ["event_timestamp"]
-    )
-    op.create_index(
-        "ix_agent_audit_logs_created_at", "agent_audit_logs", ["created_at"]
-    )
+    op.create_index("ix_agent_audit_logs_correlation_id", "agent_audit_logs", ["correlation_id"])
+    op.create_index("ix_agent_audit_logs_event_timestamp", "agent_audit_logs", ["event_timestamp"])
+    op.create_index("ix_agent_audit_logs_created_at", "agent_audit_logs", ["created_at"])
 
 
 def downgrade() -> None:

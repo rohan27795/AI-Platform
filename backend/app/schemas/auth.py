@@ -20,9 +20,7 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_whatsapp(cls, v: str | None) -> str | None:
         if v is not None and not _E164_RE.match(v):
-            raise ValueError(
-                "WhatsApp number must be in E.164 format, e.g. +919876543210"
-            )
+            raise ValueError("WhatsApp number must be in E.164 format, e.g. +919876543210")
         return v
 
 

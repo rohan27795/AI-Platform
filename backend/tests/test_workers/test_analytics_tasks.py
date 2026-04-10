@@ -18,9 +18,7 @@ class TestAggregateDailyStatsTask:
 
         # base = db.query().filter(event_date==...)
         # base.filter(event_type==...).count() — two chained filters
-        double_filter = (
-            mock_db.query.return_value.filter.return_value.filter.return_value
-        )
+        double_filter = mock_db.query.return_value.filter.return_value.filter.return_value
         double_filter.count.side_effect = [videos, violations, reviews]
         # avg query: db.query(func.avg(...)).filter(...).scalar() — only ONE filter
         mock_db.query.return_value.filter.return_value.scalar.return_value = avg_conf
@@ -70,9 +68,7 @@ class TestAggregateDailyStatsTask:
 
         from app.workers.analytics_tasks import aggregate_daily_stats_task
 
-        result = aggregate_daily_stats_task(
-            date_str="2026-03-18", tenant_id="tenant-abc"
-        )
+        result = aggregate_daily_stats_task(date_str="2026-03-18", tenant_id="tenant-abc")
 
         assert result["tenant_id"] == "tenant-abc"
 

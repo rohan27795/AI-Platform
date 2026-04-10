@@ -234,9 +234,7 @@ class TestDispatchEvent:
         with patch("app.workers.moderation_tasks.dispatch_webhooks_task") as mock_task:
             mock_task.delay = MagicMock()
             service = NotificationService(db=db)
-            service.dispatch_event(
-                "moderation.flagged", {"video_id": "abc"}, tenant_id="t1"
-            )
+            service.dispatch_event("moderation.flagged", {"video_id": "abc"}, tenant_id="t1")
 
         mock_task.delay.assert_called_once_with(
             event="moderation.flagged",

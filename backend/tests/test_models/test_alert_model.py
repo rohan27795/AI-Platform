@@ -27,9 +27,7 @@ class TestLiveStreamModel:
         db_session.add(stream)
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(LiveStream).where(LiveStream.id == stream.id)
-        )
+        result = await db_session.execute(select(LiveStream).where(LiveStream.id == stream.id))
         s = result.scalar_one()
 
         assert s.status == StreamStatus.PENDING
@@ -50,9 +48,7 @@ class TestLiveStreamModel:
         db_session.add(stream)
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(LiveStream).where(LiveStream.id == stream.id)
-        )
+        result = await db_session.execute(select(LiveStream).where(LiveStream.id == stream.id))
         s = result.scalar_one()
         assert s.status == StreamStatus.ACTIVE
         assert "rtmp://" in s.ingest_url
@@ -71,9 +67,7 @@ class TestLiveStreamModel:
         db_session.add(stream)
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(LiveStream).where(LiveStream.id == stream.id)
-        )
+        result = await db_session.execute(select(LiveStream).where(LiveStream.id == stream.id))
         s = result.scalar_one()
         assert s.stopped_at == "2024-01-01T10:00:00Z"
 
@@ -92,9 +86,7 @@ class TestAlertModel:
         db_session.add(alert)
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(Alert).where(Alert.stream_id == stream.id)
-        )
+        result = await db_session.execute(select(Alert).where(Alert.stream_id == stream.id))
         a = result.scalar_one()
 
         assert a.severity == AlertSeverity.MEDIUM
@@ -120,9 +112,7 @@ class TestAlertModel:
 
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(Alert).where(Alert.stream_id == stream.id)
-        )
+        result = await db_session.execute(select(Alert).where(Alert.stream_id == stream.id))
         alerts = result.scalars().all()
         assert len(alerts) == len(AlertSeverity)
 

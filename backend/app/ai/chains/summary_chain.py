@@ -112,9 +112,7 @@ async def run_summary_chain(
         HumanMessage(content=user_content),
     ]
 
-    logger.info(
-        "summary_chain_start", transcript_len=len(transcript), topics=topics_str
-    )
+    logger.info("summary_chain_start", transcript_len=len(transcript), topics=topics_str)
 
     try:
         response = await llm.ainvoke(messages)

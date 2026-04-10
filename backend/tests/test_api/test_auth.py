@@ -43,9 +43,7 @@ async def test_register_short_password(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_login_success(client: AsyncClient) -> None:
     await client.post(REGISTER_URL, json=_TEST_PAYLOAD)
-    resp = await client.post(
-        LOGIN_URL, json={"email": _TEST_EMAIL, "password": _TEST_PASSWORD}
-    )
+    resp = await client.post(LOGIN_URL, json={"email": _TEST_EMAIL, "password": _TEST_PASSWORD})
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert data["user"]["email"] == _TEST_EMAIL
@@ -55,18 +53,14 @@ async def test_login_success(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_login_wrong_password(client: AsyncClient) -> None:
     await client.post(REGISTER_URL, json=_TEST_PAYLOAD)
-    resp = await client.post(
-        LOGIN_URL, json={"email": _TEST_EMAIL, "password": "wrongpassword"}
-    )
+    resp = await client.post(LOGIN_URL, json={"email": _TEST_EMAIL, "password": "wrongpassword"})
     assert resp.status_code == 401
     assert resp.json()["error"]["code"] == "UNAUTHORIZED"
 
 
 @pytest.mark.asyncio
 async def test_login_unknown_user(client: AsyncClient) -> None:
-    resp = await client.post(
-        LOGIN_URL, json={"email": "nobody@test.com", "password": "pass1234"}
-    )
+    resp = await client.post(LOGIN_URL, json={"email": "nobody@test.com", "password": "pass1234"})
     assert resp.status_code == 401
 
 

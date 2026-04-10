@@ -56,9 +56,7 @@ class ModerationQueueItemResponse(BaseModel):
     # Joined from ModerationResult — AI justification
     ai_summary: str | None = None  # content summary + reasoning + policy triggers
     overall_confidence: float | None = None
-    violations: list[dict[str, Any]] = (
-        []
-    )  # each has category, severity, description, confidence
+    violations: list[dict[str, Any]] = []  # each has category, severity, description, confidence
     ai_model: str | None = None
 
 

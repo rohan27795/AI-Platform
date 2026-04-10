@@ -45,19 +45,11 @@ class Video(Base, UUIDMixin, TimestampMixin):
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
     file_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     content_type: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    tags: Mapped[str | None] = mapped_column(
-        Text, nullable=True
-    )  # JSON array stored as text
+    tags: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON array stored as text
     owner_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    tenant_id: Mapped[str | None] = mapped_column(
-        String(255), index=True, nullable=True
-    )
-    source_url: Mapped[str | None] = mapped_column(
-        Text, nullable=True
-    )  # original web/YouTube URL
+    tenant_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)  # original web/YouTube URL
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-    deleted_at: Mapped[str | None] = mapped_column(
-        String(64), nullable=True
-    )  # ISO timestamp
+    deleted_at: Mapped[str | None] = mapped_column(String(64), nullable=True)  # ISO timestamp

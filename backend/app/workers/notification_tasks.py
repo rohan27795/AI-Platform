@@ -61,9 +61,7 @@ def send_email_notification_task(
 
     extra = extra or {}
     svc = EmailService()
-    logger.info(
-        "send_email_task_start", notification_id=notification_id, event_type=event_type
-    )
+    logger.info("send_email_task_start", notification_id=notification_id, event_type=event_type)
 
     try:
         result: dict[str, Any]
@@ -115,9 +113,7 @@ def send_email_notification_task(
         return result
 
     except Exception as exc:
-        logger.error(
-            "send_email_task_failed", notification_id=notification_id, error=str(exc)
-        )
+        logger.error("send_email_task_failed", notification_id=notification_id, error=str(exc))
         _mark_failed(notification_id)
         raise self.retry(exc=exc) from exc
 
@@ -208,15 +204,11 @@ def send_whatsapp_notification_task(
             )
 
         _mark_sent(notification_id, metadata=result)
-        logger.info(
-            "send_whatsapp_task_done", notification_id=notification_id, **result
-        )
+        logger.info("send_whatsapp_task_done", notification_id=notification_id, **result)
         return result
 
     except Exception as exc:
-        logger.error(
-            "send_whatsapp_task_failed", notification_id=notification_id, error=str(exc)
-        )
+        logger.error("send_whatsapp_task_failed", notification_id=notification_id, error=str(exc))
         _mark_failed(notification_id)
         raise self.retry(exc=exc) from exc
 
@@ -250,9 +242,7 @@ def send_inapp_notification_task(
 
     from app.models.notification import Notification
 
-    logger.info(
-        "send_inapp_task_start", notification_id=notification_id, user_id=user_id
-    )
+    logger.info("send_inapp_task_start", notification_id=notification_id, user_id=user_id)
 
     try:
         notif_dict: dict[str, Any] = {}
@@ -260,9 +250,7 @@ def send_inapp_notification_task(
         with sync_session() as db:
             notif = db.get(Notification, uuid.UUID(notification_id))
             if not notif:
-                logger.warning(
-                    "send_inapp_task_not_found", notification_id=notification_id
-                )
+                logger.warning("send_inapp_task_not_found", notification_id=notification_id)
                 return {"skipped": True}
 
             notif.status = NotificationStatus.SENT
@@ -303,9 +291,7 @@ def send_inapp_notification_task(
         return {"notification_id": notification_id, "user_id": user_id}
 
     except Exception as exc:
-        logger.error(
-            "send_inapp_task_failed", notification_id=notification_id, error=str(exc)
-        )
+        logger.error("send_inapp_task_failed", notification_id=notification_id, error=str(exc))
         raise self.retry(exc=exc) from exc
 
 

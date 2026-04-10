@@ -27,6 +27,4 @@ class TimestampMixin:
 class UUIDMixin:
     """Mixin for adding UUID primary key to models."""
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

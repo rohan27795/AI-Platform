@@ -69,3 +69,11 @@ class SubscriberListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class CheckoutSessionResponse(BaseModel):
+    checkout_url: str
+
+
+class PortalSessionResponse(BaseModel):
+    portal_url: str

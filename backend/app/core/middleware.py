@@ -21,9 +21,7 @@ class DataWrapperMiddleware(BaseHTTPMiddleware):
     Error responses already use { error: { code, message } } and are not wrapped.
     """
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
 
         content_type = response.headers.get("content-type", "")
@@ -89,9 +87,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return request.client.host
         return "unknown"
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         tier_name = match_tier(request.url.path, request.method)
 
         if tier_name is None:
@@ -141,9 +137,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 class RequestContextMiddleware(BaseHTTPMiddleware):
     """Attaches a unique request_id to every request and logs method/path/status/duration."""
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = str(uuid.uuid4())
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(request_id=request_id)

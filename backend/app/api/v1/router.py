@@ -15,6 +15,7 @@ from app.api.v1 import (
     notifications,
     policies,
     reports,
+    stripe_webhook,
     support_tickets,
     users,
     videos,
@@ -26,6 +27,7 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
 api_router.include_router(newsletter.router)
 api_router.include_router(billing.router)
+api_router.include_router(stripe_webhook.router)
 api_router.include_router(admin_billing.router)
 api_router.include_router(users.router)
 api_router.include_router(videos.router)

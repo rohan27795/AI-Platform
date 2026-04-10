@@ -42,9 +42,7 @@ router = APIRouter(prefix="/videos", tags=["videos"])
 logger = structlog.get_logger(__name__)
 
 
-def _build_video_response(
-    video: Video, storage: StorageService | None = None
-) -> VideoResponse:
+def _build_video_response(video: Video, storage: StorageService | None = None) -> VideoResponse:
     """Converts a Video ORM object to VideoResponse, injecting pre-signed URLs."""
     tags: list[str] | None = None
     if video.tags:
@@ -110,15 +108,11 @@ async def list_videos(
     if q:
         base_query = base_query.where(Video.title.ilike(f"%{q}%"))
 
-    count_result = await db.execute(
-        select(func.count()).select_from(base_query.subquery())
-    )
+    count_result = await db.execute(select(func.count()).select_from(base_query.subquery()))
     total = count_result.scalar_one()
 
     result = await db.execute(
-        base_query.order_by(Video.created_at.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
+        base_query.order_by(Video.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
     )
     videos = result.scalars().all()
 
@@ -305,9 +299,7 @@ async def create_video(
 
     process_video.delay(str(video.id), body.s3_key, policy_rules)
 
-    logger.info(
-        "video_registered", video_id=str(video.id), user_id=str(current_user.id)
-    )
+    logger.info("video_registered", video_id=str(video.id), user_id=str(current_user.id))
     return _build_video_response(video, storage)
 
 
@@ -321,9 +313,7 @@ async def get_video(
     db: Annotated[AsyncSession, Depends(get_db)],
     storage: Annotated[StorageService, Depends(get_storage_service)],
 ) -> VideoResponse:
-    result = await db.execute(
-        select(Video).where(Video.id == video_id, Video.deleted_at.is_(None))
-    )
+    result = await db.execute(select(Video).where(Video.id == video_id, Video.deleted_at.is_(None)))
     video = result.scalar_one_or_none()
     if not video:
         raise NotFoundError("Video", str(video_id))
@@ -347,9 +337,7 @@ async def get_video_status(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> VideoStatusResponse:
-    result = await db.execute(
-        select(Video).where(Video.id == video_id, Video.deleted_at.is_(None))
-    )
+    result = await db.execute(select(Video).where(Video.id == video_id, Video.deleted_at.is_(None)))
     video = result.scalar_one_or_none()
     if not video:
         raise NotFoundError("Video", str(video_id))
@@ -364,9 +352,7 @@ async def get_video_status(
 # ── PUT /videos/{id} ──────────────────────────────────────────────────────────
 
 
-@router.put(
-    "/{video_id}", response_model=VideoResponse, summary="Update video metadata"
-)
+@router.put("/{video_id}", response_model=VideoResponse, summary="Update video metadata")
 async def update_video(
     video_id: uuid.UUID,
     body: VideoUpdate,
@@ -374,9 +360,7 @@ async def update_video(
     db: Annotated[AsyncSession, Depends(get_db)],
     storage: Annotated[StorageService, Depends(get_storage_service)],
 ) -> VideoResponse:
-    result = await db.execute(
-        select(Video).where(Video.id == video_id, Video.deleted_at.is_(None))
-    )
+    result = await db.execute(select(Video).where(Video.id == video_id, Video.deleted_at.is_(None)))
     video = result.scalar_one_or_none()
     if not video:
         raise NotFoundError("Video", str(video_id))
@@ -433,15 +417,11 @@ async def bulk_delete_videos(
 
         # Remove pending queue entries
         await db.execute(
-            sql_delete(ModerationQueueItem).where(
-                ModerationQueueItem.video_id == video_id
-            )
+            sql_delete(ModerationQueueItem).where(ModerationQueueItem.video_id == video_id)
         )
 
         deleted += 1
-        logger.info(
-            "video_bulk_deleted", video_id=str(video_id), user_id=str(current_user.id)
-        )
+        logger.info("video_bulk_deleted", video_id=str(video_id), user_id=str(current_user.id))
 
     await db.commit()
     return BulkDeleteResponse(deleted=deleted, skipped=skipped)
@@ -461,9 +441,7 @@ async def delete_video(
     current_user: OperatorUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
-    result = await db.execute(
-        select(Video).where(Video.id == video_id, Video.deleted_at.is_(None))
-    )
+    result = await db.execute(select(Video).where(Video.id == video_id, Video.deleted_at.is_(None)))
     video = result.scalar_one_or_none()
     if not video:
         raise NotFoundError("Video", str(video_id))

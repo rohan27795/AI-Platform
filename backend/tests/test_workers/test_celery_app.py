@@ -64,9 +64,7 @@ class TestSyncSession:
         mock_session = MagicMock()
         mock_factory = MagicMock(return_value=mock_session)
 
-        with patch(
-            "app.workers.celery_app._SessionFactory", mock_factory
-        ), sync_session() as db:
+        with patch("app.workers.celery_app._SessionFactory", mock_factory), sync_session() as db:
             assert db is mock_session
 
         mock_session.commit.assert_called_once()

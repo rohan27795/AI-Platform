@@ -61,9 +61,7 @@ async def list_tickets(
     if status_filter:
         base_q = base_q.where(SupportTicket.status == status_filter)
 
-    total = (
-        await db.execute(select(func.count()).select_from(base_q.subquery()))
-    ).scalar_one()
+    total = (await db.execute(select(func.count()).select_from(base_q.subquery()))).scalar_one()
 
     items_q = (
         base_q.order_by(SupportTicket.created_at.desc())
@@ -91,9 +89,7 @@ async def update_ticket(
     _admin: AdminUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SupportTicketResponse:
-    result = await db.execute(
-        select(SupportTicket).where(SupportTicket.id == uuid.UUID(ticket_id))
-    )
+    result = await db.execute(select(SupportTicket).where(SupportTicket.id == uuid.UUID(ticket_id)))
     ticket = result.scalar_one_or_none()
     if ticket is None:
         raise NotFoundError("Support ticket not found.")

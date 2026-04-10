@@ -46,18 +46,12 @@ def _to_response(key: ApiKey) -> ApiKeyResponse:
 # ── GET /api-keys ─────────────────────────────────────────────────────────────
 
 
-@router.get(
-    "", response_model=ApiKeyListResponse, summary="List API keys for the current user"
-)
+@router.get("", response_model=ApiKeyListResponse, summary="List API keys for the current user")
 async def list_api_keys(
     current_user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ApiKeyListResponse:
-    q = (
-        select(ApiKey)
-        .where(ApiKey.user_id == current_user.id)
-        .order_by(ApiKey.created_at.desc())
-    )
+    q = select(ApiKey).where(ApiKey.user_id == current_user.id).order_by(ApiKey.created_at.desc())
     total = await db.scalar(select(func.count()).select_from(q.subquery())) or 0
     result = await db.execute(q)
     keys = result.scalars().all()

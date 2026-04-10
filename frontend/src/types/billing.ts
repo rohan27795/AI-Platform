@@ -51,3 +51,13 @@ export interface SubscriberListResponse {
   page: number;
   page_size: number;
 }
+
+export type SubscriptionPlan = 'free' | 'starter' | 'growth' | 'enterprise';
+
+export interface CheckoutSessionResponse {
+  checkout_url: string;
+}
+
+export interface PortalSessionResponse {
+  portal_url: string;
+}

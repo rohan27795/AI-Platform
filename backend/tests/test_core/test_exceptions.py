@@ -59,9 +59,7 @@ def _make_app() -> FastAPI:
 @pytest.fixture(scope="module")
 async def ac():
     app = _make_app()
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
 
 
@@ -113,9 +111,7 @@ async def test_unhandled_exception_handler_returns_500_directly():
     """Unit-test the handler function directly; bypasses FastAPI's ServerErrorMiddleware
     which re-raises raw RuntimeError before custom Exception handlers can intercept."""
     mock_request = MagicMock(spec=Request)
-    response = await unhandled_exception_handler(
-        mock_request, RuntimeError("unexpected boom")
-    )
+    response = await unhandled_exception_handler(mock_request, RuntimeError("unexpected boom"))
     assert response.status_code == 500
     body = json.loads(response.body)
     assert body["error"]["code"] == "INTERNAL_SERVER_ERROR"

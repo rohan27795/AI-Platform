@@ -42,9 +42,7 @@ class ContentAnalyzerAgent(BaseAgent):
 
         try:
             result = await self._call_with_retry(self._analyze, frames, transcript)
-            logger.info(
-                "content_analyzer_done", video_id=video_id, summary=result.summary[:80]
-            )
+            logger.info("content_analyzer_done", video_id=video_id, summary=result.summary[:80])
             return {
                 "content_analysis": result.model_dump(),
                 "completed_agents": self._mark_completed(state),
@@ -59,9 +57,7 @@ class ContentAnalyzerAgent(BaseAgent):
                 "completed_agents": self._mark_completed(state),
             }
 
-    async def _analyze(
-        self, frames: list[str], transcript: str
-    ) -> ContentAnalysisResult:
+    async def _analyze(self, frames: list[str], transcript: str) -> ContentAnalysisResult:
         content: list[dict] = []
 
         # Attach frames as image_url entries
@@ -81,9 +77,7 @@ class ContentAnalyzerAgent(BaseAgent):
                 "type": "text",
                 "text": CONTENT_ANALYSIS_USER.format(
                     frame_count=len(frames),
-                    transcript=(
-                        transcript[:3000] if transcript else "(no transcript available)"
-                    ),
+                    transcript=(transcript[:3000] if transcript else "(no transcript available)"),
                 ),
             }
         )

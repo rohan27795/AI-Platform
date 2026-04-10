@@ -30,9 +30,7 @@ class UserUpdate(BaseModel):
     email: EmailStr | None = None
     role: UserRole | None = None
     is_active: bool | None = None
-    password: str | None = Field(
-        None, min_length=8, description="New password (optional)"
-    )
+    password: str | None = Field(None, min_length=8, description="New password (optional)")
     # Block controls
     is_blocked: bool | None = None
     blocked_reason: str | None = Field(None, max_length=500)
@@ -42,9 +40,7 @@ class UserProfileUpdate(BaseModel):
     """Fields a user can update on their own profile."""
 
     name: str | None = Field(None, min_length=2, max_length=255)
-    whatsapp_number: str | None = Field(
-        None, description="E.164 format, e.g. +919876543210"
-    )
+    whatsapp_number: str | None = Field(None, description="E.164 format, e.g. +919876543210")
     address_line1: str | None = Field(None, max_length=255)
     address_line2: str | None = Field(None, max_length=255)
     city: str | None = Field(None, max_length=128)
@@ -88,6 +84,4 @@ class ChangeOwnPasswordRequest(BaseModel):
     """Used by authenticated users to change their own password."""
 
     current_password: str = Field(..., min_length=1)
-    new_password: str = Field(
-        ..., min_length=8, description="New password (min 8 chars)"
-    )
+    new_password: str = Field(..., min_length=8, description="New password (min 8 chars)")

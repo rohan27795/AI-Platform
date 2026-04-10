@@ -39,9 +39,7 @@ class ReportGeneratorAgent(BaseAgent):
 
         logger.info("report_generator_start", video_id=video_id)
 
-        scene_summary = dict(
-            Counter(s.get("category", "safe") for s in scene_classifications)
-        )
+        scene_summary = dict(Counter(s.get("category", "safe") for s in scene_classifications))
 
         try:
             report = await self._call_with_retry(
@@ -111,15 +109,11 @@ class ReportGeneratorAgent(BaseAgent):
             overall_severity=ViolationSeverity(data.get("overall_severity", "low")),
             confidence=float(data.get("confidence", 0.5)),
             violations=violations,
-            content_summary=data.get(
-                "content_summary", content_analysis.get("summary", "")
-            ),
+            content_summary=data.get("content_summary", content_analysis.get("summary", "")),
             reasoning=safety_result.get("reasoning", ""),
             metadata=metadata,
             scene_summary=scene_summary,
-            policy_triggers=safety_result.get(
-                "policy_triggers", data.get("policy_triggers", [])
-            ),
+            policy_triggers=safety_result.get("policy_triggers", data.get("policy_triggers", [])),
             transcript_excerpt=data.get("transcript_excerpt", ""),
             processing_errors=[],
             agents_completed=[],
@@ -136,9 +130,7 @@ class ReportGeneratorAgent(BaseAgent):
         return ModerationReport(
             video_id=video_id,
             decision=ModerationDecision(safety_result.get("decision", "needs_review")),
-            overall_severity=ViolationSeverity(
-                safety_result.get("overall_severity", "low")
-            ),
+            overall_severity=ViolationSeverity(safety_result.get("overall_severity", "low")),
             confidence=float(safety_result.get("confidence", 0.5)),
             violations=violations,
             content_summary="Report generation failed; derived from safety result.",
