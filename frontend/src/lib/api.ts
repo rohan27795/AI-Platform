@@ -38,7 +38,16 @@ export class ApiClient {
     this.instance.interceptors.response.use(
       (response) => response,
       async (error) => {
-        if (error.response?.status === 401) {
+        const requestUrl: string = error.config?.url ?? '';
+        // Never retry auth endpoints on 401 — a 401 from /auth/login means
+        // wrong credentials and must surface to the user, not trigger an
+        // infinite refresh→retry loop.
+        const isAuthEndpoint =
+          requestUrl.includes('/auth/login') ||
+          requestUrl.includes('/auth/register') ||
+          requestUrl.includes('/auth/refresh');
+
+        if (error.response?.status === 401 && !isAuthEndpoint) {
           const refreshed = await this.tryRefreshToken();
           if (refreshed) {
             error.config.headers.Authorization = `Bearer ${this.getToken()}`;
