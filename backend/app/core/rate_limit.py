@@ -55,10 +55,11 @@ class Tier(NamedTuple):
 # None for methods means "any method".
 
 TIERS: dict[str, Tier] = {
-    # Auth endpoints — tightest limits, highest abuse risk
-    "auth": Tier("auth", requests=10, window=60),
+    # Auth endpoints — tight limits to slow brute-force; 20/min per real IP is
+    # enough for legitimate users while still blocking credential-stuffing.
+    "auth": Tier("auth", requests=20, window=60),
     # Sensitive single-use flows
-    "sensitive": Tier("sensitive", requests=5, window=60),
+    "sensitive": Tier("sensitive", requests=10, window=60),
     # Heavy write operations (video upload, report generation)
     "upload": Tier("upload", requests=15, window=60),
     # Mutating API calls (POST/PUT/PATCH/DELETE outside auth)
