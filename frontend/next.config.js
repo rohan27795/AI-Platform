@@ -2,10 +2,10 @@
 // Server-side rewrites only: where the Next.js server forwards /api/v1/*. Use API_UPSTREAM_URL when
 // NEXT_PUBLIC_API_URL is "" (browser uses same-origin /api/v1) but the backend has a different URL
 // inside Docker/ECS (e.g. http://backend:8000 or internal ALB DNS).
-const rawUpstream =
-  process.env.API_UPSTREAM_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  'http://localhost:8000';
+// API_UPSTREAM_URL must be an internal/direct backend URL (e.g. http://backend:8000).
+// Do NOT fall back to NEXT_PUBLIC_API_URL here: that is the public-facing domain and
+// would create an ALB→Next.js→ALB infinite loop in production.
+const rawUpstream = process.env.API_UPSTREAM_URL || 'http://localhost:8000';
 const apiUpstreamUrl = String(rawUpstream).replace(/\/+$/, '');
 
 const nextConfig = {
@@ -29,6 +29,11 @@ const nextConfig = {
     // Skip the rewrite entirely to avoid an infinite redirect loop and let
     // the mock route handlers under src/app/api/v1/ respond directly.
     if (process.env.NEXT_PUBLIC_MOCK_API === 'true') return [];
+    // In production, API_UPSTREAM_URL must be set to an internal backend URL.
+    // If it is not set (e.g. first deploy or local dev without it), skip the
+    // rewrite so the ALB handles /api/* routing directly. Applying a rewrite
+    // that points back at the public domain creates an infinite loop.
+    if (!process.env.API_UPSTREAM_URL && process.env.NEXT_PUBLIC_APP_ENV === 'production') return [];
     return [
       {
         source: '/api/v1/:path*',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useCallback } from 'react';
-import { getSocket, type SocketEventHandler } from '@/lib/socket';
+import { connectSocket, getSocket, type SocketEventHandler } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
 
 export function useWebSocket() {
@@ -9,9 +9,15 @@ export function useWebSocket() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    const socket = getSocket();
-    if (!socket.connected) {
-      socket.connect();
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+    if (token) {
+      // connectSocket sets socket.auth before connecting so the backend can
+      // authenticate the WebSocket handshake. Calling socket.connect() directly
+      // (without auth) causes the server to reject the connection with a timeout.
+      connectSocket(token);
+    } else {
+      const socket = getSocket();
+      if (!socket.connected) socket.connect();
     }
     return () => {
       // keep connection alive across route changes; disconnect on logout instead
