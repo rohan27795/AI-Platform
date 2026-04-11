@@ -44,7 +44,4 @@ USER nextjs
 EXPOSE 3000
 ENV PORT=3000
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-  CMD node -e "const h=require('http');h.get('http://localhost:3000/',r=>{process.exit(r.statusCode<400?0:1)}).on('error',()=>process.exit(1))"
-
 CMD ["node", "server.js"]

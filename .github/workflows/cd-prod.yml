@@ -166,11 +166,9 @@ jobs:
           for c in td['containerDefinitions']:
               if 'vidshieldai-frontend-prod' in c['image']:
                   c['image'] = c['image'].rsplit(':', 1)[0] + ':${{ env.IMAGE_TAG }}'
-              # Fix health check: alpine image has no curl — use node instead
-              c['healthCheck'] = {
-                  'command': ['CMD-SHELL', \"node -e \\\"const h=require('http');h.get('http://localhost:3000/',r=>{process.exit(r.statusCode<400?0:1)}).on('error',()=>process.exit(1))\\\"\"],
-                  'interval': 30, 'timeout': 10, 'retries': 3, 'startPeriod': 60
-              }
+              # Remove ECS container health check — ALB target group health check
+              # (HTTP GET / on port 3000) is sufficient and more reliable.
+              c.pop('healthCheck', None)
           for key in ['taskDefinitionArn','revision','status','requiresAttributes',
                       'compatibilities','registeredAt','registeredBy','deregisteredAt']:
               td.pop(key, None)
