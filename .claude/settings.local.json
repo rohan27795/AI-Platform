@@ -27,7 +27,8 @@
       "Bash(MSYS_NO_PATHCONV=1 aws logs get-log-events --log-group-name \"/ecs/vidshieldai-prod/frontend\" --log-stream-name \"frontend/frontend/08b5a9b271aa4b17b2f9dae952350428\" --region us-east-1 --limit 30 --profile vidshieldai-deploy --query 'events[*].message' --output text)",
       "Bash(aws secretsmanager put-secret-value:*)",
       "Bash(curl -s -X POST \"http://vidshieldai-prod-alb-1370282192.us-east-1.elb.amazonaws.com/api/v1/auth/register\" -H \"Content-Type: application/json\" -d '{\"email\":\"admin@orionvexa.ca\",\"name\":\"Admin User\",\"password\":\"Admin1234!\"}' --max-time 15 -w \"\\\\nHTTP: %{http_code} TIME: %{time_total}s\")",
-      "Bash(docker exec project-6-ai-video-intelligence-content-moderation-platform-backend-1:*)"
+      "Bash(docker exec project-6-ai-video-intelligence-content-moderation-platform-backend-1:*)",
+      "Bash(gh run:*)"
     ]
   }
 }
