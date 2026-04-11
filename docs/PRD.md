@@ -1,104 +1,160 @@
-# Product Requirements Document — VidShield AI
+# VidShield AI — Product Requirements (As Implemented)
 
-## 1. Overview
+This document describes **what the repository implements today**, derived from the FastAPI backend, Next.js frontend, workers, and database migrations. It is not a future roadmap.
 
-**VidShield AI** is an enterprise-grade AI Video Intelligence & Content Moderation Platform that analyzes live and recorded videos for content safety, metadata extraction, object/scene recognition, and actionable insights. The system is designed for **fully autonomous operation** — zero human intervention from ingestion to moderation decisions to deployment, with optional human review configurable per policy.
+---
 
-**Target segments:** YouTube-like platforms, edtech, social media, surveillance.
+## 1. Product summary
 
-## 2. Goals
+**VidShield AI** is a web-backed platform for **recorded video management**, **AI-assisted moderation**, **live stream monitoring**, **analytics**, **policies**, **webhooks**, **operator notifications**, **PDF/report generation**, **billing (Stripe)**, and **admin observability** (access audit, moderation audit, agent audit, support tickets).
 
-- Automate content safety and moderation for video at scale.
-- Provide policy-driven, auditable moderation decisions and reports.
-- Support both recorded (upload) and live stream ingestion.
-- Expose a clear API and webhooks for platform and partner integration.
-- Enable operators to configure policies, monitor queue, and view analytics via a web dashboard.
+Primary personas:
 
-## 3. Features
+| Persona | Capabilities in code |
+|--------|-------------------------|
+| **End user / operator** (`operator`, `api_consumer`) | Dashboard: videos, upload/presign flows, moderation queue & review, policies, live streams, analytics, reports, billing, profile, API keys (CRUD), notifications |
+| **Administrator** (`admin`) | All operator capabilities plus user CRUD, audit logs, agent audit log, support ticket management, admin billing metrics, ad-hoc notification dispatch |
+| **Anonymous visitor** | Register, login, password reset, newsletter signup, public support ticket submission |
 
-### 3.1 Video ingestion
+---
 
-- **Upload:** Support video upload (e.g. presigned S3 URL or direct upload); async processing after upload.
-- **Live stream:** Ingest live streams for real-time or near-real-time analysis; status and alerts via API/WebSocket.
-- **API submission:** REST API for platforms to submit video references or URLs; async processing via queue.
+## 2. Technology stack (verified)
 
-### 3.2 Video analysis pipeline
+| Layer | Implementation |
+|-------|----------------|
+| **Backend** | Python 3.12, FastAPI 0.115, Uvicorn, Pydantic v2, SQLAlchemy 2.0, Alembic |
+| **Auth** | JWT access + refresh (`python-jose`), bcrypt passwords |
+| **Database** | PostgreSQL 16 (asyncpg + psycopg2 for migrations/workers) |
+| **Cache / broker** | Redis 7; Celery 5.4 with JSON serialization |
+| **AI** | OpenAI SDK, LangChain 0.2.x, LangGraph 0.2.x; configurable `OPENAI_MODEL` / `OPENAI_MINI_MODEL` (defaults `gpt-4o` / `gpt-4o-mini`) |
+| **Vector search** | Pinecone client (`PINECONE_API_KEY`, `PINECONE_INDEX`) |
+| **Storage** | AWS S3 via boto3 (`S3_BUCKET_NAME`, presigned URLs) |
+| **Video / media** | FFmpeg (container), OpenCV headless, `yt-dlp` for URL-based ingestion |
+| **Realtime** | `python-socketio` ASGI wrapper around FastAPI (`app.main:asgi_app`); native FastAPI WebSocket on `/api/v1/live/ws/streams/{stream_id}` |
+| **Email / WhatsApp** | SendGrid (`sendgrid`), Twilio (`twilio`) |
+| **Payments** | Stripe (`stripe`) + webhook route |
+| **PDF** | ReportLab for report artifacts |
+| **Frontend** | Next.js 14.2 (App Router), React 18, Tailwind, Radix UI, TanStack Query, Zustand, Socket.IO client, Axios |
+| **Observability** | `structlog`; optional `SENTRY_DSN` |
 
-- Frame extraction at configurable intervals (FFmpeg, OpenCV, PyAV).
-- Audio transcription (OpenAI Whisper); store transcript linked to video.
-- Thumbnail and artifact generation; store in S3.
-- LangGraph-orchestrated multi-agent pipeline: Orchestrator, Content Analyzer, Safety Checker, Metadata Extractor, Scene Classifier, Report Generator.
-- Tools: frame extractor, audio transcriber, OCR, object detector, similarity search (Pinecone).
+---
 
-### 3.3 Content moderation
+## 3. Implemented feature areas
 
-- Policy-driven moderation: configurable rules and categories (e.g. violence, nudity, drugs, hate symbols).
-- Autonomous decisions with optional escalation to human review per policy.
-- Moderation queue: list of items pending or requiring human review; filters and priority.
-- Structured moderation report per video/stream (violations, timestamps, confidence, recommended action).
+### 3.1 Authentication & session
 
-### 3.4 Policies and automation
+- User registration and login with JWT pair (access typed `access`, refresh typed `refresh`).
+- Token refresh and logout (refresh token invalidation via Redis key pattern in auth service).
+- Forgot password + reset password with `password_reset_tokens` and rate limiting config (`PASSWORD_RESET_RATE_LIMIT`).
+- `/api/v1/auth/me` returns current user.
+- **Access audit**: login/logout attempts persisted to `access_audit_logs` (IP, user-agent, status).
 
-- Policy CRUD: create, update, delete moderation policies; link to categories and actions.
-- Auto-actions: auto-flag, auto-reject, or escalate based on policy and AI output.
-- Configurable escalation and human-review workflow; audit trail.
+### 3.2 User profile & RBAC
 
-### 3.5 Live streams
+- Roles: `admin`, `operator`, `api_consumer` (`UserRole` enum).
+- Self-service: change password, update profile including address fields and WhatsApp number.
+- Admin: list/create/update/delete users; block users (`is_blocked`, `blocked_at`, `blocked_reason`).
 
-- Live stream registration and ingestion.
-- Real-time or near-real-time analysis and alerts.
-- Dashboard: live feed, stream monitor, alert banners; WebSocket for status updates.
+### 3.3 Videos
 
-### 3.6 Analytics and reporting
+- Paginated list with filters; create video records; get/update/delete single video.
+- **Presigned upload URL** generation; **URL analysis** (`/videos/analyze-url`); **duplicate check**; **bulk delete**.
+- Status polling endpoint `GET /videos/{id}/status`.
+- Storage integration for playback/thumbnail presigned URLs when S3 is configured.
 
-- Throughput, violation rates, policy effectiveness, processing latency.
-- Dashboards: charts, heatmaps, stat cards (per CLAUDE.md frontend structure).
-- Export or API access for reporting where required.
+### 3.4 Moderation
 
-### 3.7 Alerts and notifications
+- Queue listing with filters; per-video moderation result fetch.
+- Human review submission and admin override endpoints.
+- Clear queue / delete queue item (operator-scoped routes per `moderation.py`).
 
-- Alerts for policy violations, queue backlog, pipeline failures.
-- Notifications via email, webhook, or in-app; configurable per tenant/environment.
+### 3.5 Policies
 
-### 3.8 Integrations and API
+- CRUD-style API: list, create, get, update, delete, toggle active state.
+- JSON `rules` and string `default_action` on `policies` table.
 
-- REST API (`/api/v1/`) for videos, moderation, policies, live, analytics, webhooks.
-- Outbound webhooks: moderation result, violation, alert, stream status.
-- API key or JWT authentication; rate limiting and audit logging.
-- Optional WebSocket for live stream and moderation status.
+### 3.6 Live streams & alerts
 
-### 3.9 Admin and operator experience
+- CRUD-style stream lifecycle: list/create/get/stop stream.
+- Start/stop **live moderation**; ingest frames (`POST .../frames`).
+- List stream alerts; create alerts; dismiss single / dismiss all.
+- WebSocket for stream channel (path under `/api/v1/live/...`).
 
-- Web dashboard: videos, moderation queue, policies, live streams, analytics, settings.
-- RBAC: admin/operator roles; no admin flows in mobile/partner apps.
-- API key management, system monitoring, tenant/org settings where applicable.
+### 3.7 Analytics
 
-## 4. Non-goals (out of scope for this PRD)
+- Summary, violations breakdown, export-style read endpoint (see `analytics.py`).
 
-- Building a generic customer support copilot (chat, tickets, omni-channel).
-- Native mobile app development (optional; API supports future mobile clients).
-- Twilio/WhatsApp/SMS or email as primary channel (email only for notifications/webhooks).
+### 3.8 Webhooks (outbound)
 
-## 5. Security & compliance
+- Register/list/get/update/delete webhook endpoints; test delivery.
 
-- No hardcoded secrets; use env and secret managers (e.g. AWS Secrets Manager).
-- Validate and sanitize inputs; rate limit sensitive endpoints.
-- PII detection and masking where required (e.g. transcripts); audit logs for sensitive actions.
-- GDPR-aware design (export, deletion, retention) where applicable.
-- Secure API auth (API keys, JWT); prompt injection resistance and tool validation for AI.
+### 3.9 API keys (developer surface)
 
-## 6. Success metrics
+- Authenticated users can list, create (returns raw key once), rename, revoke API keys.
+- **Note:** Keys are persisted as SHA-256 hashes; **no request-path API key authentication dependency** was found in `app/api/deps.py` — partner auth in practice is JWT Bearer as implemented.
 
-- Processing latency (upload to report).
-- Moderation accuracy and false positive/negative rates (tuned over time).
-- Throughput (videos/streams processed per unit time).
-- Uptime and pipeline reliability.
-- Operator adoption (policies configured, queue usage, dashboard usage).
+### 3.10 Reports
 
-## 7. References
+- Preview and async **generate** report jobs (Celery `reports` queue).
+- List jobs, templates CRUD, download, delete job.
 
-- **CLAUDE.md** — Tech stack, project structure, AI agent architecture, key commands.
-- **docs/ARCHITECTURE.md** — System architecture and layers.
-- **docs/API_SPEC.md** — API contracts and webhooks.
-- **docs/DB_SCHEMA.md** — Data model.
-- **docs/DEPLOYMENT.md** — Deployment and infrastructure.
+### 3.11 Billing & newsletter
+
+- Stripe checkout, portal, subscription read, payments list, invoice fetch, sync helpers.
+- Stripe webhook: `POST /api/v1/billing/webhook` (signature verified; hidden from OpenAPI).
+- Newsletter email signup table + route.
+- Admin billing metrics: revenue and subscribers.
+
+### 3.12 Support
+
+- Public ticket creation; admin list/update.
+
+### 3.13 Notifications
+
+- In-app list, mark read, read-all, delete.
+- Preferences get/replace.
+- Operator-facing **send** endpoint enqueueing Celery tasks (email / in-app / WhatsApp).
+- Event-types catalog endpoint.
+
+### 3.14 Audit & compliance surfaces
+
+- **Access audit** and **moderation audit** listing (admin).
+- **Agent audit** log listing (admin) at `/api/v1/admin/agent-audit` and alias `/api/admin/agent-audit`.
+
+### 3.15 AI pipeline (backend)
+
+- LangGraph graphs (`video_analysis_graph`, `moderation_workflow`), chains (`moderation_chain`, `insight_chain`, `summary_chain`), agents (orchestrator, content analyzer, safety checker, metadata extractor, scene classifier, report generator, live stream moderator), and tools (frames, Whisper transcription, OCR, object detection, similarity search, face analyzer) exist under `backend/app/ai/`.
+- Celery tasks in `video_tasks`, `moderation_tasks`, `analytics_tasks`, `cleanup_tasks`, `report_tasks`, `notification_tasks`, `stream_tasks` route to dedicated queues.
+
+### 3.16 Frontend (Next.js)
+
+- Marketing/home, auth, legal pages, docs-style pages, and authenticated **(app)** routes: dashboard variants (analytics, billing, users, API keys, audit, support tickets, etc.), videos, moderation, live, reports.
+- `NEXT_PUBLIC_MOCK_API` toggles mock API routes vs Next rewrites to backend.
+
+---
+
+## 4. Non-goals / gaps (honest reflection of code)
+
+- **Mobile apps** are not part of this repo.
+- **API keys** are manageable via API but **not wired as an alternate auth mechanism** on protected routes in the inspected dependency layer.
+- **Multi-tenant** fields (`tenant_id`) exist on several models; enforcement depth varies by endpoint — treat as partial scoping unless verified per route.
+
+---
+
+## 5. User stories (implemented)
+
+1. **As an operator**, I can upload or register a video, track processing status, and open detail with presigned playback when S3 is available.
+2. **As an operator**, I can run moderation review workflows and apply overrides where permitted.
+3. **As an operator**, I can define policies and connect webhook endpoints for outbound events.
+4. **As an admin**, I can manage users, read access and moderation audits, inspect AI agent audit entries, and handle support tickets.
+5. **As a billing user**, I can start Stripe checkout and manage subscription via portal webhooks updating `user_subscriptions` / `billing_payments`.
+6. **As any authenticated user**, I can manage notification preferences and in-app notifications.
+
+---
+
+## 6. Related engineering docs
+
+- `docs/ARCHITECTURE.md` — components and flows  
+- `docs/API_SPEC.md` — HTTP surface  
+- `docs/DB_SCHEMA.md` — tables and relations  
+- `docs/DEPLOYMENT.md` — Docker, CI/CD, Terraform/Kubernetes references  

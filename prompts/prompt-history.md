@@ -569,3 +569,115 @@ Latency for video analysis (seconds per minute of video)?
 Number of violation categories classified?
 ---
 
+### 2026-04-10 12:45 UTC
+[Timestamp: 2026-04-10T12:45:00Z]
+[Prompt:]
+Docker build fails at `npm ci --frozen-lockfile` with package.json / package-lock.json out of sync (missing sharp@0.33.5 and related @img/* entries). User pasted Copilot recommendation to run `npm install` and commit lock file.
+---
+
+### 2026-04-10 13:15 UTC
+[Timestamp: 2026-04-10T13:15:00Z]
+[Prompt:]
+Deployment still fails at Dockerfile:5 `npm ci --frozen-lockfile`; GitHub Actions Build & push frontend exit 1. Copilot suggests regenerating lockfile or Dockerfile fallback.
+---
+
+### 2026-04-10 14:00 UTC
+[Timestamp: 2026-04-10T14:00:00Z]
+[Prompt:]
+After the fix, cannot login — `api/v1/auth/login` returns 503 (Failed to load resource).
+---
+
+### 2026-04-10 15:00 UTC
+[Timestamp: 2026-04-10T15:00:00Z]
+[Prompt:]
+The application is completely broken. Fix it.
+---
+
+### 2026-04-10 16:00 UTC
+[Timestamp: 2026-04-10T16:00:00Z]
+[Prompt:]
+Give me all the instructions to do the listed recommendations step by step.
+---
+
+### 2026-04-10 17:00 UTC
+[Timestamp: 2026-04-10T17:00:00Z]
+[Prompt:]
+Unable to export report to PDF — Failed to load reports. Mixed Content: HTTPS page requested insecure XMLHttpRequest (HTTP). Socket timeouts / WebSocket errors.
+---
+
+### 2026-04-10 18:00 UTC
+[Timestamp: 2026-04-10T18:00:00Z]
+[Prompt:]
+this entire allpoication is hosted on AWS. I want to know from where this error is coming. Mixed Content: The page at 'https://www.orionvexa.ca/reports' was loaded over HTTPS, but requested an insecure XMLHttpRequest endpoint 'http://www.orionvexa.ca/api/v1/reports/?page=1&page_size=20'. This request has been blocked; the content must be served over HTTPS. Is it from the GitHub or AWS Secret or form local. dont edit any existing code or write any new line of code. Just analyze the entire code. Use all possible ways to find the root cause of this issue.
+---
+
+### 2026-04-11 12:00 UTC
+[Timestamp: 2026-04-11T12:00:00Z]
+[Prompt:]
+I have completed development of this project and need to reverse-engineer complete, accurate documentation by analyzing the entire codebase. Your task is to regenerate the following documentation files ONLY - do not modify any code:
+
+FILES TO REGENERATE (by analyzing the actual codebase):
+1. PRD.md - Product Requirements Document
+2. DEPLOYMENT.md - Deployment Guide
+3. DB_SCHEMA.md - Database Schema Documentation
+4. ARCHITECTURE.md - System Architecture Documentation
+5. API_SPEC.md - API Specification
+6. README.md - Project Overview and Getting Started
+
+CRITICAL REQUIREMENTS:
+- DO NOT modify, refactor, or change ANY code files
+- DO NOT add new features or suggest improvements
+- ONLY update the 6 documentation files listed above
+- Base ALL documentation on what actually exists in the codebase (reverse engineering approach)
+- Ensure documentation accurately reflects the current implementation
+
+ANALYSIS APPROACH:
+1. Scan the entire project structure and understand the tech stack
+2. Analyze actual code implementation (not what was planned, but what EXISTS)
+3. Inspect database models, migrations, and schema files
+4. Review API routes, controllers, and endpoints
+5. Understand deployment configurations (Docker, AWS, environment files)
+6. Map out the actual system architecture and data flow
+7. Document what IS, not what SHOULD BE
+
+DOCUMENTATION STANDARDS:
+- PRD.md: Features that actually exist, user stories based on implemented functionality, tech stack as used
+- DEPLOYMENT.md: Step-by-step deployment based on actual config files (Dockerfile, docker-compose, AWS resources)
+- DB_SCHEMA.md: Actual database tables, columns, relationships, indexes from migration files or models
+- ARCHITECTURE.md: Real system components, tech stack, data flow diagrams, infrastructure as deployed
+- API_SPEC.md: All implemented endpoints with actual request/response schemas, authentication, error codes
+- README.md: Accurate project description, real setup instructions, actual prerequisites, working commands
+
+FORMAT REQUIREMENTS:
+- Use clear markdown formatting with proper headers
+- Include code blocks for configuration examples
+- Add diagrams where helpful (Mermaid syntax)
+- Keep it concise but comprehensive
+- Use consistent terminology across all docs
+
+PROJECT CONTEXT:
+- Project Name: VidShield AI
+- Tech Stack: AWS (ECS, RDS PostgreSQL, ElastiCache Redis, S3, CloudFront), FastAPI, Next.js, LangGraph, GPT-4o, Pinecone, Celery, SendGrid, Twilio
+- Repository: Multi-branch (main/development/testing)
+
+Please analyze the codebase thoroughly and regenerate each documentation file to accurately reflect the current state of the project. Start with a brief summary of what you found, then proceed to update each file one by one.
+---
+
+### 2026-04-11 14:30 UTC
+[Timestamp: 2026-04-11T14:30:00Z]
+[Prompt:]
+I the readme.md file, it is not mentioning about the AWS cloud deployment part and all the tech stack we have used in this project. all pointing to the localhost. Previous README.md file was so rich with all architecture mermade diagrams , but not all are gone and shortened to very small. Also didnt see the tag lines for CI License: MIT Python 3.12 Next.js 14 etc.
+---
+
+### 2026-04-11 16:00 UTC
+[Timestamp: 2026-04-11T16:00:00Z]
+[Prompt:]
+Also Create an LDL and HDL for this Project in the same directory.
+---
+
+### 2026-04-11 18:00 UTC
+[Timestamp: 2026-04-11T18:00:00Z]
+[Prompt:]
+You have access to all the documents inside the @docs/  folder.  Study the documents I have given and for this PRD and other related documents I have attached, give me a full architecture design document with all the architecture component and and let's say I am going to use AWS stack for hosting this entire solution so use al the services from AWS. design all the architecture diagram in mermade code format so that I can feed them to eraser.io for the architecture diagram craetion.
+---
+

@@ -1,86 +1,179 @@
-# Architecture — VidShield AI
+# VidShield AI — System Architecture (As Implemented)
 
-## 1. High-level overview
+---
 
-VidShield AI is a layered system: **frontend (Next.js)**, **backend (FastAPI)**, **workers (Celery)**, **AI pipeline (LangGraph + agents)**, **storage (PostgreSQL, Redis, S3, Pinecone)**, and **infrastructure (AWS)**. All application code follows clean architecture: thin routes, business logic in services, persistence in repositories, and AI orchestration in agents/graphs.
+## 1. Repository layout
 
-## 2. Tech stack (summary)
+```
+Project root
+├── backend/                 # FastAPI app, Alembic, Celery workers, AI package
+│   ├── app/
+│   │   ├── main.py          # FastAPI app + Socket.IO ASGI wrapper (asgi_app)
+│   │   ├── config.py        # Pydantic Settings (env)
+│   │   ├── dependencies.py  # Async engine, Redis, DB session
+│   │   ├── api/v1/        # HTTP routers (versioned)
+│   │   ├── models/        # SQLAlchemy ORM
+│   │   ├── schemas/       # Pydantic request/response models
+│   │   ├── services/      # Domain services (video, moderation, storage, …)
+│   │   ├── ai/            # Agents, graphs, chains, tools, prompts
+│   │   ├── workers/       # Celery app + task modules
+│   │   └── core/          # security, exceptions, middleware, logging, rate_limit
+│   ├── alembic/
+│   ├── Dockerfile
+│   └── pyproject.toml
+├── frontend/                # Next.js 14 (App Router)
+│   ├── src/app/             # Routes (auth, dashboard, videos, moderation, live, …)
+│   ├── src/components/
+│   ├── src/lib/             # api client, constants, apiOrigin (HTTPS upgrade)
+│   └── Dockerfile
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── Makefile
+├── terraform/               # AWS modules (VPC, RDS, ECS, ElastiCache, S3, CF, …)
+├── k8s/                     # Kubernetes manifests + migrate job
+└── .github/workflows/       # ci.yml, cd-prod.yml, …
+```
 
-| Layer           | Technology |
-|----------------|------------|
-| Frontend       | Next.js 14 (App Router), React 18, Tailwind CSS 3, shadcn/ui, Zustand, React Query, Socket.IO client |
-| Backend        | Python 3.12, FastAPI, Uvicorn, Celery, Redis, SQLAlchemy 2.0, Alembic |
-| AI/ML          | OpenAI GPT-4o / GPT-4o-mini (vision + text), Whisper, LangChain 0.2+, LangGraph |
-| Video          | FFmpeg, OpenCV, PyAV |
-| Database       | PostgreSQL 16, Redis 7 (cache + broker), Pinecone (vector store) |
-| Storage        | AWS S3 (video, thumbnails, artifacts) |
-| Infrastructure | AWS ECS Fargate, ALB, CloudFront, RDS, ElastiCache, SQS, Lambda, ECR |
-| CI/CD          | GitHub Actions, Docker, Terraform, AWS CDK |
-| Monitoring     | CloudWatch, Prometheus, Grafana, Sentry |
+---
 
-## 3. Logical layers
+## 2. Request path (HTTP)
 
-### 3.1 Presentation
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant N as Next.js
+  participant A as FastAPI
+  participant M as Middleware stack
+  participant S as Services
+  participant D as PostgreSQL
+  participant R as Redis
 
-- **Web app (Next.js):** Single app hosting Admin and Dashboard; routes for auth, dashboard, videos, moderation, live, analytics, settings. Real-time updates via Socket.IO/WebSocket client.
-- **API consumers:** REST and optional WebSocket to FastAPI; no UI in this repo.
+  C->>N: Page load (browser)
+  Note over N: If MOCK_API: local route handlers<br/>Else rewrite /api/v1 → upstream
+  C->>A: /api/v1/... (or via N rewrite)
+  A->>M: CORS → RateLimit → RequestContext → DataWrapper
+  M->>S: Router → Service layer
+  S->>D: SQLAlchemy async session
+  S->>R: Rate limit / auth redis (where used)
+  S-->>M: Response model
+  M-->>C: JSON {data: ...} on 2xx (DataWrapper)
+```
 
-### 3.2 API (FastAPI)
+**Middleware order** (comment in `main.py`): outer → inner **CORS → RateLimit → RequestContext → DataWrapper**. Successful JSON is wrapped as `{"data": ...}` except paths in `_SKIP_PATHS` (`/health`, `/docs`, `/redoc`, `/openapi.json`).
 
-- **Routes:** `app/api/v1/` — auth, videos, moderation, analytics, live, policies, webhooks. Versioned under `/api/v1/`. Thin controllers; validation via Pydantic.
-- **Error envelope:** Consistent structure `{ error: { code, message, details } }`; no internal stack traces to clients.
+**Errors:** `AppException` and handlers return `{"error": {"code", "message", "details"}}`.
 
-### 3.3 Services (business logic)
+---
 
-- **app/services/:** auth_service, video_service, moderation_service, analytics_service, storage_service, notification_service, stream_service. No DB or AI implementation details; use repositories and AI layer.
+## 3. Async processing (Celery)
 
-### 3.4 AI pipeline
+```mermaid
+flowchart TB
+  API[FastAPI routes / services]
+  QV[Queue: video]
+  QM[Queue: moderation]
+  QA[Queue: analytics]
+  QC[Queue: cleanup]
+  QR[Queue: reports]
+  QN[Queue: notifications]
+  QS[Queue: streams]
+  API -->|enqueue| QV
+  API --> QM
+  API --> QA
+  API --> QC
+  API --> QR
+  API --> QN
+  API --> QS
+  QV --> W[Celery worker processes]
+  QM --> W
+  QA --> W
+  QC --> W
+  QR --> W
+  QN --> W
+  QS --> W
+  W --> DB[(PostgreSQL sync session)]
+  W --> S3[(S3)]
+  W --> OAI[(OpenAI API)]
+```
 
-- **app/ai/agents/:** orchestrator, content_analyzer, safety_checker, metadata_extractor, scene_classifier, report_generator.
-- **app/ai/chains/:** moderation_chain, insight_chain, summary_chain.
-- **app/ai/graphs/:** video_analysis_graph, moderation_workflow (LangGraph).
-- **app/ai/tools/:** frame_extractor, audio_transcriber, ocr_tool, object_detector, similarity_search.
-- **app/ai/prompts/:** templated prompts; no inline prompt strings in services.
+- **Broker/backend:** `CELERY_BROKER_URL` / `CELERY_RESULT_BACKEND` default derived from `REDIS_URL` in `Settings`.
+- **TLS:** `celery_app.py` sets SSL options when broker URL starts with `rediss://`.
+- **Beat:** `daily-digest-0800-utc` schedule in `celery_app.conf.beat_schedule`.
 
-### 3.5 Data access
+---
 
-- **Repositories / data layer:** All DB access via repositories; no raw SQL in routes or services. Align with docs/DB_SCHEMA.md.
-- **PostgreSQL:** Primary store for users, videos, streams, moderation results, policies, alerts, analytics.
-- **Redis:** Cache, rate limiting, Celery broker.
-- **S3:** Video files, thumbnails, artifacts (presigned URLs for upload/download).
-- **Pinecone:** Vector store for similarity search (e.g. known bad content, embeddings).
+## 4. AI moderation pipeline (code organization)
 
-### 3.6 Workers (async)
+| Area | Path | Role |
+|------|------|------|
+| Graphs | `app/ai/graphs/` | LangGraph workflows (`video_analysis_graph`, `moderation_workflow`) |
+| Chains | `app/ai/chains/` | LCEL-style chains for moderation, insights, summaries |
+| Agents | `app/ai/agents/` | Orchestrator, analyzers, safety, metadata, scene, report, live moderator |
+| Tools | `app/ai/tools/` | Frames, Whisper transcription, OCR, object detection, similarity (Pinecone), face analyzer |
+| Prompts | `app/ai/prompts/` | Prompt templates |
+| Audit hook | `app/ai/pipeline_agent_audit.py` | Agent audit persistence integration |
 
-- **Celery:** video_tasks (upload processing, frame extraction, transcription), moderation_tasks (run pipeline, update queue), analytics_tasks, cleanup_tasks. Broker: Redis; optional SQS for high throughput.
+Workers (`video_tasks`, `moderation_tasks`, etc.) invoke services and graphs — see task modules for exact call graph.
 
-### 3.7 Core / cross-cutting
+---
 
-- **app/core/:** security (auth, RBAC), exceptions, middleware, logging. Config and dependencies in config.py and dependencies.py.
+## 5. Realtime
 
-## 4. Data flow (typical)
+- **Socket.IO:** `socketio.AsyncServer` mounted at `/socket.io` via `socketio.ASGIApp` wrapping FastAPI. Events `connect`, `disconnect`, `join`, `leave` are defined in `main.py` (room join/leave only).
+- **Native WebSocket:** `live.py` exposes `/api/v1/live/ws/streams/{stream_id}` for stream-scoped updates (implementation detail in router).
 
-1. **Upload:** Client obtains presigned S3 URL → uploads video → calls backend to register upload → backend enqueues Celery task → worker downloads/processes, extracts frames, runs Whisper → invokes LangGraph pipeline → stores results and artifacts → updates moderation queue / sends webhooks if configured.
-2. **Live stream:** Stream registered → ingest segments/frames → pipeline runs (same or reduced graph) → results and alerts → WebSocket/dashboard and webhooks.
-3. **API consumer:** Submits video ref via REST → same async pipeline; gets result via polling or webhook.
+Frontend uses `socket.io-client` and `WS_URL` / same-origin resolution from `frontend/src/lib/constants.ts`.
 
-## 5. Interfaces
+---
 
-- **Admin (web):** Configuration, monitoring, API keys, tenant settings.
-- **Dashboard (web):** Videos, moderation queue, policies, live, analytics.
-- **API consumers:** REST + optional WebSocket; API keys or JWT. See docs/API_SPEC.md.
+## 6. Authentication & authorization
 
-## 6. Conventions
+- **JWT Bearer** (`Authorization: Bearer <access_token>`) parsed in `app/api/deps.py` (`HTTPBearer`).
+- **Role gates:** `require_role` → `AdminUser`, `OperatorUser` typed dependencies.
+- **API keys:** persisted and manageable via `/api/v1/api-keys` but **not** used as middleware auth in `deps.py` (Bearer-only for protected routes).
 
-- One API surface for web and API consumers; RBAC and scopes distinguish roles.
-- Environment-driven config; no hardcoded secrets or resource IDs.
-- Structured logging with correlation IDs; metrics for pipeline and API.
-- New features go in the correct layer; naming and structure per CLAUDE.md and .cursor/rules.
+---
 
-## 7. References
+## 7. External integrations
 
-- **CLAUDE.md** — Project structure and AI agent list.
-- **docs/PRD.md** — Features and goals.
-- **docs/API_SPEC.md** — API and webhooks.
-- **docs/DB_SCHEMA.md** — Data model.
-- **docs/DEPLOYMENT.md** — Infrastructure and deployment.
+| Integration | Config | Usage |
+|-------------|--------|--------|
+| AWS S3 | `AWS_*`, `S3_BUCKET_NAME` | Video + artifact storage, presigned URLs |
+| OpenAI | `OPENAI_API_KEY`, models | Vision/text/Whisper paths |
+| Pinecone | `PINECONE_API_KEY`, `PINECONE_INDEX` | `similarity_search` tool |
+| SendGrid | `SENDGRID_API_KEY`, from fields | `email_service` |
+| Twilio | `TWILIO_*` | WhatsApp notifications |
+| Stripe | `STRIPE_*` | Billing + webhook |
+| Sentry | `SENTRY_DSN` | Setting exists in `config.py`; **no Sentry SDK initialization** appears in `app/` (only the env placeholder) |
+
+---
+
+## 8. Infrastructure (as code)
+
+- **Terraform:** modular AWS stack (`terraform/modules/*`) orchestrated in `terraform/main.tf`.
+- **GitHub Actions CD:** ECR image build + ECS service deploy (`cd-prod.yml`).
+- **Kubernetes:** `k8s/*.yaml` for alternative deployment; Makefile targets for apply/migrate/logs.
+
+---
+
+## 9. Frontend architecture
+
+- **Next.js App Router** with route groups `(auth)` and `(app)`.
+- **Data fetching:** TanStack Query + centralized API helpers (`src/lib/api.ts`, `apiOrigin.ts`).
+- **Same-origin production API:** `NEXT_PUBLIC_APP_ENV` production/staging forces empty public API base so browsers call `/api/v1` on the site origin; Next **rewrites** forward to `API_UPSTREAM_URL`.
+
+---
+
+## 10. Security controls (implemented patterns)
+
+- Password hashing via passlib/bcrypt configuration in security module.
+- Rate limiting middleware with Redis-backed fixed windows (`app/core/rate_limit.py`); fail-open if Redis unavailable.
+- CORS allowlist via `CORS_ORIGINS` setting.
+- Stripe webhook uses raw body + signature verification.
+
+---
+
+## 11. Observability
+
+- Structured logging via `structlog` with Celery task signals in `celery_app.py`.
+- Request context middleware binds user metadata when authenticated.
