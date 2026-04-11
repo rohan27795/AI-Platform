@@ -1,83 +1,331 @@
-# API Specification — VidShield AI
+# VidShield AI — HTTP API Specification (As Implemented)
 
-## 1. Overview
+**Base path:** `/api/v1`  
+**App version:** `0.1.0` (from `app/main.py`)  
+**OpenAPI:** `/docs` and `/redoc` when `APP_ENV != "production"` (disabled in production config).
 
-- **Base URL:** `https://api.<env>.vidshield.ai` (or configured host). Versioned under `/api/v1/`.
-- **Auth:** API key (header `X-API-Key` or `Authorization: Bearer <key>`) or JWT for user/dashboard. Admin/operator endpoints require appropriate role.
-- **Response envelope:** Success: `{ "data": ... }`. Error: `{ "error": { "code": "...", "message": "...", "details": {} } }`.
-- **Status codes:** 200 OK, 201 Created, 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 429 Too Many Requests, 500 Internal Server Error.
+---
 
-## 2. Authentication
+## 1. Conventions
 
-### 2.1 API key (programmatic)
+### 1.1 Success envelope
 
-- **Header:** `X-API-Key: <key>` or `Authorization: Bearer <key>`.
-- Used by platform/partner integrations. Scopes (if supported): e.g. `videos:write`, `moderation:read`, `webhooks:manage`.
-- Rate limits per key; audit log for usage.
+For most JSON responses on **2xx**, `DataWrapperMiddleware` wraps the payload:
 
-### 2.2 JWT (web dashboard / operator)
+```json
+{ "data": { ... } }
+```
 
-- **Login:** `POST /api/v1/auth/login` — body `{ "email", "password" }` → returns `{ "access_token", "refresh_token", "expires_in" }`.
-- **Refresh:** `POST /api/v1/auth/refresh` — body `{ "refresh_token" }`.
-- **Protected routes:** `Authorization: Bearer <access_token>`.
-- RBAC: admin vs operator; enforced per endpoint.
+If the handler already returns `{"data": ...}` or `{"error": ...}`, it is not double-wrapped. Paths skipped: `/health`, `/docs`, `/redoc`, `/openapi.json`.
 
-## 3. Videos
+### 1.2 Error envelope
 
-- **List:** `GET /api/v1/videos` — query: `page`, `page_size`, `status`, `tenant_id` (if multi-tenant). Returns paginated list.
-- **Get:** `GET /api/v1/videos/{id}` — single video with metadata, status, and references to moderation result if any.
-- **Register upload:** `POST /api/v1/videos` — body: `{ "source": "upload", "storage_key" | "s3_key", "filename", "content_type", ... }` → creates record and enqueues processing job; returns `video_id`, `job_id`.
-- **Presigned upload URL:** `POST /api/v1/videos/upload-url` — body `{ "filename", "content_type", "size" }` → returns `{ "upload_url", "video_id", "expires_at" }`; client uploads to S3 then calls register or callback.
-- **Delete:** `DELETE /api/v1/videos/{id}` — soft or hard delete per policy; requires auth.
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Video not found. id=…",
+    "details": {}
+  }
+}
+```
 
-## 4. Moderation
+**Common codes** (from `app/core/exceptions.py`):
 
-- **Queue list:** `GET /api/v1/moderation/queue` — query: `page`, `page_size`, `status` (pending, in_review, resolved), `priority`. Returns queue items (video/stream refs + moderation summary).
-- **Result by video:** `GET /api/v1/moderation/videos/{video_id}` — full moderation result and report for a video.
-- **Result by stream:** `GET /api/v1/moderation/streams/{stream_id}` — result for live stream.
-- **Submit for review / override:** `POST /api/v1/moderation/queue/{id}/review` — body `{ "action": "approve" | "reject" | "escalate", "notes" }` — operator override; audit logged.
-- **Report (structured):** Included in moderation result: violations (category, timestamp, confidence, snippet), recommended_action, policy_id.
+| HTTP | `code` |
+|------|--------|
+| 401 | `UNAUTHORIZED` |
+| 403 | `FORBIDDEN` |
+| 404 | `NOT_FOUND` |
+| 409 | `CONFLICT` |
+| 422 | `VALIDATION_ERROR` (also FastAPI `RequestValidationError` with `details.fields[]`) |
+| 429 | `RATE_LIMIT_EXCEEDED` (`details.retry_after_seconds`) |
+| 500 | `INTERNAL_SERVER_ERROR` |
 
-## 5. Policies
+### 1.3 Authentication
 
-- **List:** `GET /api/v1/policies` — query: `page`, `page_size`, `tenant_id`. Returns policy list.
-- **Get:** `GET /api/v1/policies/{id}`.
-- **Create:** `POST /api/v1/policies` — body: name, description, categories, rules, actions (auto_flag, auto_reject, escalate), thresholds. Returns policy.
-- **Update:** `PATCH /api/v1/policies/{id}`.
-- **Delete:** `DELETE /api/v1/policies/{id}`.
+- **Bearer JWT** header: `Authorization: Bearer <access_token>`  
+- Access tokens must contain `"type": "access"` in payload (`deps.get_current_user`).
+- **Roles:** `admin`, `operator`, `api_consumer` — enforced per-route via `AdminUser`, `OperatorUser`, or `CurrentUser`.
 
-## 6. Live streams
+### 1.4 Pagination
 
-- **List:** `GET /api/v1/live/streams` — query: `page`, `page_size`, `status`.
-- **Get:** `GET /api/v1/live/streams/{stream_id}` — status, health, latest alerts.
-- **Register:** `POST /api/v1/live/streams` — body: source URL/key, metadata → returns `stream_id`; backend starts or links ingestion.
-- **Stop:** `POST /api/v1/live/streams/{stream_id}/stop`.
-- **WebSocket (optional):** e.g. `wss://api.<env>.vidshield.ai/ws/live/{stream_id}` — real-time status and alerts (document exact path and message schema in implementation).
+- Many list endpoints use `page` / `page_size` or `skip` / `limit` as implemented in each router (defaults often align with `settings.DEFAULT_PAGE_SIZE` / `MAX_PAGE_SIZE`).
 
-## 7. Analytics
+### 1.5 Rate limiting
 
-- **Summary:** `GET /api/v1/analytics/summary` — query: `from`, `to`, `tenant_id`. Returns aggregates: processed count, violation rate, latency percentiles.
-- **By policy/category:** `GET /api/v1/analytics/violations` — query: `from`, `to`, `policy_id`, `category`. Returns time-series or breakdown.
-- **Export (optional):** `GET /api/v1/analytics/export` — query params for format (e.g. CSV), date range; returns file or download URL.
+Redis-backed per-IP tiers (`app/core/rate_limit.py`). Auth and sensitive routes use stricter tiers. **429** uses `RateLimitError` envelope; `Retry-After` header set in middleware.
 
-## 8. Webhooks
+---
 
-- **Outbound (platform):** VidShield sends POST to configured URL on events: `moderation.completed`, `violation.detected`, `alert.triggered`, `stream.status`. Payload includes event type, ids, timestamp, signature (e.g. HMAC). Retries with backoff; document payload schema per event.
-- **Inbound (optional):** e.g. `POST /api/v1/webhooks/ingestion` — upload complete or stream event; validate signature; idempotency key in header.
-- **Manage endpoints:** `GET/POST/PATCH/DELETE /api/v1/webhooks/endpoints` — CRUD for outbound webhook URLs and secrets (admin/operator).
+## 2. Health
 
-## 9. Admin / system (optional)
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/health` | No | `{"status":"ok","env":...}` — not wrapped |
 
-- **API keys:** `GET/POST/DELETE /api/v1/admin/api-keys` — list, create, revoke (admin only).
-- **Health:** `GET /api/v1/health` — returns service and dependency status (no auth required for load balancer).
+---
 
-## 10. Mobile / partner specifics
+## 3. Auth (`/api/v1/auth`)
 
-- If a native mobile or partner app is added: use same REST + WebSocket; document any mobile-specific headers (e.g. `X-Client: mobile`, `X-App-Version`) and push/offline behavior in a future appendix or separate doc.
+| Method | Path | Auth | Notes |
+|--------|------|------|-------|
+| POST | `/auth/register` | No | Creates user; returns token pair (`LoginResponse`) |
+| POST | `/auth/login` | No | Returns `LoginResponse`; writes access audit |
+| POST | `/auth/refresh` | No | Body with refresh token |
+| POST | `/auth/logout` | No | Invalidates refresh session |
+| GET | `/auth/me` | Bearer | Current user profile |
+| POST | `/auth/forgot-password` | No | Sends reset flow |
+| POST | `/auth/reset-password` | No | Consumes reset token |
 
-## 11. References
+**Schemas:** see `app/schemas/auth.py` (`LoginRequest`, `RegisterRequest`, `TokenPair`, `ForgotPasswordRequest`, `ResetPasswordRequest`, etc.).
 
-- **docs/PRD.md** — Feature list.
-- **docs/ARCHITECTURE.md** — Backend and layer design.
-- **docs/DB_SCHEMA.md** — Entity and ID semantics.
-- **docs/DEPLOYMENT.md** — Environments and URLs.
+---
+
+## 4. Users (`/api/v1/users`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| PATCH | `/users/me/password` | Bearer |
+| PATCH | `/users/me/profile` | Bearer |
+| GET | `/users` | Admin |
+| POST | `/users` | Admin |
+| PATCH | `/users/{user_id}` | Admin |
+| DELETE | `/users/{user_id}` | Admin |
+
+**Schemas:** `app/schemas/user.py`.
+
+---
+
+## 5. Videos (`/api/v1/videos`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/videos` | Bearer |
+| POST | `/videos/upload-url` | Bearer |
+| POST | `/videos/analyze-url` | Bearer |
+| POST | `/videos/check-duplicates` | Bearer |
+| POST | `/videos` | Bearer |
+| GET | `/videos/{video_id}` | Bearer |
+| GET | `/videos/{video_id}/status` | Bearer |
+| PUT | `/videos/{video_id}` | Bearer |
+| POST | `/videos/bulk-delete` | Bearer |
+| DELETE | `/videos/{video_id}` | Bearer |
+
+**Notes:** Several mutations require `OperatorUser` or ownership checks inside handler — see `videos.py` for exact rules.
+
+---
+
+## 6. Moderation (`/api/v1/moderation`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/moderation/queue` | Bearer |
+| GET | `/moderation/videos/{video_id}` | Bearer |
+| POST | `/moderation/{moderation_id}/review` | Operator |
+| PUT | `/moderation/{moderation_id}/override` | Admin |
+| DELETE | `/moderation/queue/clear` | Operator |
+| DELETE | `/moderation/queue/{item_id}` | Operator |
+
+**Schemas:** `app/schemas/moderation.py`.
+
+---
+
+## 7. Policies (`/api/v1/policies`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/policies` | Bearer |
+| POST | `/policies` | Bearer |
+| GET | `/policies/{policy_id}` | Bearer |
+| PATCH | `/policies/{policy_id}/toggle` | Bearer |
+| PUT | `/policies/{policy_id}` | Bearer |
+| DELETE | `/policies/{policy_id}` | Bearer |
+
+---
+
+## 8. Live (`/api/v1/live`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/live/streams` | Bearer |
+| POST | `/live/streams` | Bearer |
+| GET | `/live/streams/{stream_id}` | Bearer |
+| POST | `/live/streams/{stream_id}/stop` | Bearer |
+| POST | `/live/streams/{stream_id}/start-moderation` | Bearer |
+| POST | `/live/streams/{stream_id}/stop-moderation` | Bearer |
+| POST | `/live/streams/{stream_id}/frames` | Bearer |
+| GET | `/live/streams/{stream_id}/alerts` | Bearer |
+| WS | `/live/ws/streams/{stream_id}` | WebSocket auth per handler |
+
+**Schemas:** `app/schemas/live.py`.
+
+---
+
+## 9. Alerts (`/api/v1/alerts`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/alerts` | Bearer |
+| GET | `/alerts` | Bearer |
+| PATCH | `/alerts/{alert_id}/dismiss` | Bearer |
+| POST | `/alerts/dismiss-all` | Bearer |
+
+---
+
+## 10. Analytics (`/api/v1/analytics`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/analytics/summary` | Bearer |
+| GET | `/analytics/violations` | Bearer |
+| GET | `/analytics/export` | Bearer |
+
+---
+
+## 11. Webhooks (`/api/v1/webhooks`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/webhooks` | Bearer |
+| POST | `/webhooks` | Bearer |
+| GET | `/webhooks/{endpoint_id}` | Bearer |
+| PUT | `/webhooks/{endpoint_id}` | Bearer |
+| DELETE | `/webhooks/{endpoint_id}` | Bearer |
+| POST | `/webhooks/test/{endpoint_id}` | Bearer |
+
+---
+
+## 12. Audit (`/api/v1/audit`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/audit/access` | Admin |
+| GET | `/audit/moderation` | Admin |
+
+Query params include pagination (`skip`, `limit`) and filters as defined in `audit.py`.
+
+---
+
+## 13. API keys (`/api/v1/api-keys`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api-keys` | Bearer |
+| POST | `/api-keys` | Bearer |
+| PATCH | `/api-keys/{key_id}` | Bearer |
+| DELETE | `/api-keys/{key_id}` | Bearer |
+
+**Create response** includes **plaintext key once** (`ApiKeyCreateResponse`).
+
+---
+
+## 14. Agent audit (admin)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/admin/agent-audit` | Admin |
+| GET | `/admin/agent-audit/` | Admin |
+
+**Alias (same handler, hidden from OpenAPI duplicate):**
+
+| Method | Path |
+|--------|------|
+| GET | `/api/admin/agent-audit` |
+| GET | `/api/admin/agent-audit/` |
+
+---
+
+## 15. Reports (`/api/v1/reports`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/reports/preview` | Bearer |
+| POST | `/reports/generate` | Bearer |
+| GET | `/reports/` | Bearer |
+| GET | `/reports/templates` | Bearer |
+| POST | `/reports/templates` | Bearer |
+| DELETE | `/reports/templates/{template_id}` | Bearer |
+| GET | `/reports/{job_id}` | Bearer |
+| GET | `/reports/{job_id}/download` | Bearer |
+| DELETE | `/reports/{job_id}` | Bearer |
+
+---
+
+## 16. Support tickets (`/api/v1/support-tickets`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/support-tickets` | **Public** |
+| GET | `/support-tickets` | Admin |
+| PATCH | `/support-tickets/{ticket_id}` | Admin |
+
+---
+
+## 17. Newsletter (`/api/v1/newsletter`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/newsletter` | No |
+
+---
+
+## 18. Billing (`/api/v1/billing`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/billing/subscription` | Bearer |
+| GET | `/billing/payments` | Bearer |
+| GET | `/billing/payments/{payment_id}/invoice` | Bearer |
+| POST | `/billing/checkout` | Bearer |
+| POST | `/billing/portal` | Bearer |
+| POST | `/billing/sync-payments` | Bearer |
+| POST | `/billing/sync` | Bearer |
+| POST | `/billing/webhook` | Stripe signature | **Not in OpenAPI** |
+
+---
+
+## 19. Admin billing (`/api/v1/admin/billing`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/admin/billing/revenue` | Admin |
+| GET | `/admin/billing/subscribers` | Admin |
+
+---
+
+## 20. Notifications (`/api/v1/notifications`)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/notifications` | Bearer |
+| PATCH | `/notifications/{notification_id}/read` | Bearer |
+| POST | `/notifications/read-all` | Bearer |
+| DELETE | `/notifications/{notification_id}` | Bearer |
+| GET | `/notifications/preferences` | Bearer |
+| PUT | `/notifications/preferences` | Bearer |
+| POST | `/notifications/send` | Operator (dependency `OperatorUser`) |
+| GET | `/notifications/event-types` | Bearer |
+
+---
+
+## 21. Socket.IO
+
+- **URL:** same host as API; path **`/socket.io/`** (Engine.IO handshake).
+- **CORS:** uses `settings.CORS_ORIGINS`.
+- **Server:** `python-socketio` async mode; events: `join`, `leave` with `{ room }` payload.
+
+---
+
+## 22. WebSocket (FastAPI native)
+
+- **`/api/v1/live/ws/streams/{stream_id}`** — see `live.py` for protocol / auth.
+
+---
+
+## 23. Implementation notes for API consumers
+
+1. Always expect **`{ "data": ... }`** on success unless calling `/health` or hitting an unwrapped handler.
+2. Send **`Content-Type: application/json`** on JSON bodies.
+3. **Stripe webhook** must receive the **raw body** for signature verification — configure Stripe to call `/api/v1/billing/webhook`.
+4. OpenAPI JSON: `/openapi.json` (when docs enabled) for exhaustive schema names.

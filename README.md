@@ -4,503 +4,332 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688)](https://fastapi.tiangolo.com/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)](https://www.postgresql.org/)
+[![AWS](https://img.shields.io/badge/AWS-ECS%20%7C%20RDS%20%7C%20S3%20%7C%20CloudFront-FF9900)](https://aws.amazon.com/)
+
+**VidShield AI** is an enterprise-oriented platform for **recorded video workflows**, **AI-assisted moderation**, **live stream monitoring**, **analytics**, **policies**, **webhooks**, **reports (PDF)**, **billing (Stripe)**, and **operator notifications**. The system is designed to run **on AWS** (ECS, RDS, ElastiCache, S3, CloudFront) while remaining fully developable **locally** via Docker Compose.
 
 ---
 
-## Overview
+## Table of contents
 
-VidShield AI is an enterprise-grade, AI-powered Video Intelligence and Content Moderation Platform. It analyzes both live and recorded video content for safety violations, extracts rich metadata, classifies scenes, and delivers structured moderation reports — all with zero human intervention by default.
-
-The platform is built around a **multi-agent AI pipeline** orchestrated by LangGraph, enabling autonomous decision-making at scale. Operators retain full control through configurable policies, a real-time monitoring dashboard, and optional human review escalation.
-
----
-
-## The Problem
-
-Digital platforms publishing user-generated video content face an accelerating moderation challenge:
-
-- Hours of video are uploaded every minute across major platforms.
-- Manual review is slow, expensive, inconsistent, and psychologically taxing on reviewers.
-- Regulatory and compliance requirements (GDPR, DSA, CSAM detection mandates) demand faster and more auditable enforcement.
-- Reactive moderation — acting after violations are reported — causes reputational and legal harm.
-
-VidShield AI addresses this by shifting the model from reactive to **proactive, policy-driven, AI-enforced moderation**.
+1. [Architecture overview](#architecture-overview)  
+2. [Tech stack](#tech-stack)  
+3. [Repository map](#repository-map)  
+4. [AWS cloud deployment](#aws-cloud-deployment)  
+5. [Local development](#local-development)  
+6. [Makefile & tooling](#makefile--tooling)  
+7. [API & realtime](#api--realtime)  
+8. [Documentation](#documentation)  
+9. [License](#license)
 
 ---
 
-## Real-World Use Cases
+## Architecture overview
 
-| Sector | Application |
-|--------|-------------|
-| Video Platforms (YouTube-like) | Automated pre-publication review; violation flagging before content goes live |
-| EdTech | Safe learning environment enforcement; detection of inappropriate content in student-uploaded videos |
-| Social Media | Real-time live stream monitoring; instant alert and takedown for hate speech, violence, or self-harm content |
-| Enterprise / Internal Comms | Compliance screening for recorded meetings, training content, or public webinars |
-| Surveillance & Security | Scene classification and anomaly detection in CCTV or body-cam footage |
-| Gaming & Live Broadcasting | Real-time moderation of streamer content; brand-safe enforcement for advertising partners |
-
----
-
-## Scope
-
-### In Scope
-
-- Video ingestion via file upload, presigned S3 URL, or REST API submission
-- Live stream ingestion and near-real-time analysis via WebSocket
-- Multi-agent AI pipeline: frame analysis, audio transcription (Whisper), OCR, object detection, scene classification
-- Policy-driven moderation engine with configurable rules, thresholds, and auto-actions
-- Structured moderation reports with violation timestamps, confidence scores, and recommended actions
-- Human review queue with priority management and audit trail
-- Analytics dashboard: throughput, violation rates, policy effectiveness, latency
-- Outbound webhooks for moderation results, alerts, and stream events
-- Role-based access control (Admin, Operator)
-- Multi-tenant architecture with per-tenant policy isolation
-
-### Out of Scope
-
-- Native mobile application
-- Customer support or chat-based interfaces
-- SMS / WhatsApp notification channels
-
----
-
-## Industry Value
-
-**Compliance and Risk Reduction**
-Platforms operating under DSA, GDPR, or national content regulations face liability for delayed moderation. VidShield AI provides a documented, auditable decision trail for every piece of content processed.
-
-**Cost Efficiency**
-Replacing or augmenting a large manual review team with an autonomous AI layer reduces per-moderation cost significantly while increasing throughput.
-
-**Consistency and Accuracy**
-AI-enforced policies eliminate reviewer fatigue and inconsistency. Confidence thresholds and per-category rules let operators tune precision vs. recall per use case.
-
-**Scalability**
-Built on AWS ECS Fargate and Celery task queues, the platform scales horizontally to handle spikes in video submissions without infrastructure changes.
-
-**Speed to Action**
-From video upload to moderation report: typically under 60 seconds for standard-length content, with live stream alerts delivered in near-real-time.
-
----
-
-## Architecture
-
-### System Overview
+### System context (AWS and clients)
 
 ```mermaid
-graph TB
-    subgraph Client ["Client Layer"]
-        FE["Next.js 14 Dashboard\n(React 18 + Tailwind CSS)"]
-    end
-
-    subgraph Gateway ["Gateway Layer"]
-        ALB["AWS ALB\n(Load Balancer)"]
-        CF["CloudFront CDN"]
-    end
-
-    subgraph Backend ["Backend Layer (AWS ECS Fargate)"]
-        API["FastAPI + Uvicorn\n/api/v1/"]
-        WS["WebSocket Server\n(Socket.IO)"]
-        WORKER["Celery Workers\n(Video + Moderation + Analytics)"]
-    end
-
-    subgraph AI ["AI Pipeline (LangGraph)"]
-        ORCH["Orchestrator Agent"]
-        CA["Content Analyzer\n(GPT-4o Vision)"]
-        SC["Safety Checker\n(Policy-Aware)"]
-        ME["Metadata Extractor\n(OCR + NLP)"]
-        CLS["Scene Classifier"]
-        RG["Report Generator"]
-    end
-
-    subgraph Tools ["AI Tools"]
-        FX["Frame Extractor\n(FFmpeg / OpenCV)"]
-        AT["Audio Transcriber\n(Whisper)"]
-        OD["Object Detector"]
-        OCR["OCR Tool"]
-        SS["Similarity Search\n(Pinecone)"]
-    end
-
-    subgraph Storage ["Data Layer"]
-        PG[("PostgreSQL 16\n(RDS)")]
-        REDIS[("Redis 7\n(ElastiCache)")]
-        S3["AWS S3\n(Video + Artifacts)"]
-        PC["Pinecone\n(Vector Store)"]
-    end
-
-    subgraph Infra ["Infrastructure"]
-        SQS["AWS SQS"]
-        CW["CloudWatch + Grafana"]
-        SENTRY["Sentry"]
-        SECRETS["AWS Secrets Manager"]
-    end
-
-    FE -->|HTTPS REST + WS| CF
-    CF --> ALB
-    ALB --> API
-    ALB --> WS
-    API --> WORKER
-    API --> PG
-    API --> REDIS
-    WORKER --> ORCH
-    ORCH --> CA
-    ORCH --> SC
-    ORCH --> ME
-    ORCH --> CLS
-    ORCH --> RG
-    CA --> FX
-    CA --> AT
-    ME --> OCR
-    ME --> OD
-    SC --> SS
-    SS --> PC
-    WORKER --> S3
-    WORKER --> PG
-    WORKER --> REDIS
-    API --> SQS
-    CW --> API
-    SENTRY --> API
+flowchart TB
+  subgraph clients
+    U[Operators / Admins]
+    P[Partner API consumers]
+  end
+  subgraph aws_edge["AWS edge"]
+    CF[CloudFront]
+    ALB[Application Load Balancer]
+  end
+  subgraph aws_compute["AWS compute — ECS Fargate"]
+    FE[Next.js frontend service]
+    API[FastAPI + Socket.IO service]
+    WRK[Celery worker service]
+  end
+  subgraph aws_data["AWS data plane"]
+    RDS[(RDS PostgreSQL 16)]
+    EC[(ElastiCache Redis)]
+    S3[(S3 — video / artifacts)]
+  end
+  subgraph external["External APIs"]
+    OAI[OpenAI]
+    PC[Pinecone]
+    SG[SendGrid]
+    TW[Twilio]
+    ST[Stripe]
+  end
+  U --> CF
+  P --> ALB
+  CF --> FE
+  CF --> ALB
+  ALB --> API
+  FE -->|same-origin /api/v1 rewrites| API
+  API --> RDS
+  API --> EC
+  API --> S3
+  WRK --> RDS
+  WRK --> EC
+  WRK --> S3
+  WRK --> OAI
+  WRK --> PC
+  API --> SG
+  API --> TW
+  API --> ST
 ```
 
-### AI Agent Pipeline
+Typical production pattern (as reflected in frontend config and `docs/DEPLOYMENT.md`): the **browser** calls **`https://<your-domain>/api/v1/...`** on the same origin; the **Next.js** task forwards those requests to the **internal API** URL (`API_UPSTREAM_URL` / upstream behind the ALB).
+
+### Application layers
+
+```mermaid
+flowchart LR
+  subgraph presentation
+    NEXT[Next.js 14 App Router]
+    RQ[TanStack Query]
+    ZU[Zustand]
+    SIO[socket.io-client]
+  end
+  subgraph api_layer
+    FAST[FastAPI]
+    MW[CORS / rate limit / JSON envelope]
+    RT["/api/v1 routers"]
+  end
+  subgraph domain
+    SVC[Services — video, moderation, storage, …]
+    AI[LangGraph / LangChain / agents / tools]
+  end
+  subgraph workers
+    CEL[Celery]
+    TSK[video, moderation, analytics, reports, notifications, streams, cleanup]
+  end
+  subgraph persistence
+    PG[(PostgreSQL)]
+    RD[(Redis)]
+    S3B[(S3)]
+  end
+  NEXT --> FAST
+  RQ --> NEXT
+  SIO --> FAST
+  FAST --> MW
+  MW --> RT
+  RT --> SVC
+  SVC --> AI
+  RT --> CEL
+  CEL --> TSK
+  SVC --> PG
+  SVC --> RD
+  SVC --> S3B
+  TSK --> PG
+  TSK --> S3B
+```
+
+### Request and async pipeline
 
 ```mermaid
 sequenceDiagram
-    participant Client
-    participant API as FastAPI
-    participant Queue as Celery / Redis
-    participant Orch as Orchestrator
-    participant CA as Content Analyzer
-    participant SC as Safety Checker
-    participant ME as Metadata Extractor
-    participant RG as Report Generator
-    participant DB as PostgreSQL
+  participant B as Browser
+  participant N as Next.js (ECS)
+  participant A as FastAPI (ECS)
+  participant R as Redis
+  participant W as Celery worker
+  participant D as RDS PostgreSQL
 
-    Client->>API: POST /api/v1/videos/upload
-    API->>DB: Create video record (pending)
-    API->>Queue: Dispatch video_analysis_task
-    API-->>Client: 202 Accepted { video_id }
-
-    Queue->>Orch: Execute pipeline
-    Orch->>CA: Analyze sampled frames (GPT-4o Vision)
-    CA-->>Orch: Scene descriptions + content flags
-    Orch->>ME: Extract metadata (OCR, entities, brands)
-    ME-->>Orch: Structured metadata
-    Orch->>SC: Evaluate against active policies
-    SC-->>Orch: Violations + confidence scores
-    Orch->>RG: Generate moderation report
-    RG-->>Orch: Structured report
-
-    Orch->>DB: Persist ModerationResult
-    Orch->>Queue: Notify via WebSocket
-    Queue-->>Client: Real-time status update
-```
-
-### Moderation Decision Flow
-
-```mermaid
-flowchart TD
-    A[Video Submitted] --> B[Frame Extraction + Transcription]
-    B --> C[Multi-Agent Analysis]
-    C --> D{Policy Match?}
-    D -->|No violation| E[Auto-Approve]
-    D -->|Below threshold| F[Flag for Review]
-    D -->|Exceeds threshold + action = block| G[Auto-Reject]
-    D -->|Escalate rule| H[Add to Human Review Queue]
-    F --> I{Human Reviewer}
-    H --> I
-    I -->|Approve| J[Mark Approved]
-    I -->|Reject| K[Mark Rejected]
-    I -->|Escalate| L[Senior Review]
-    E --> M[Webhook Notification]
-    G --> M
-    J --> M
-    K --> M
+  B->>N: HTTPS page + /api/v1/...
+  N->>A: Server-side rewrite to upstream
+  A->>D: SQLAlchemy (async)
+  A->>R: Rate limits / refresh tokens
+  A-->>B: JSON { data: ... }
+  A->>R: enqueue task
+  W->>R: dequeue
+  W->>D: sync session (workers)
+  W-->>A: task result / side effects
 ```
 
 ---
 
-## Tech Stack
+## Tech stack
+
+Values below are taken from **`backend/pyproject.toml`**, **`frontend/package.json`**, **`docker-compose.yml`**, and **`terraform/`** modules.
 
 | Layer | Technology |
-|-------|-----------|
-| Frontend | Next.js 14 (App Router), React 18, Tailwind CSS 3, shadcn/ui, Zustand, React Query, Socket.IO client |
-| Backend | Python 3.12, FastAPI, Uvicorn, Celery, SQLAlchemy 2.0 (async), Alembic |
-| AI / ML | OpenAI GPT-4o / GPT-4o-mini (vision + text), OpenAI Whisper, LangChain 0.2+, LangGraph |
-| Video Processing | FFmpeg, OpenCV, PyAV |
-| Databases | PostgreSQL 16 (primary), Redis 7 (cache + broker), Pinecone (vector store) |
-| Storage | AWS S3 (video, thumbnails, artifacts) |
-| Infrastructure | AWS ECS Fargate, ALB, CloudFront, RDS, ElastiCache, SQS, Lambda, ECR |
-| CI / CD | GitHub Actions, Docker, Terraform |
-| Monitoring | CloudWatch, Prometheus, Grafana, Sentry |
+|--------|------------|
+| **Language — backend** | Python **3.12+** |
+| **Web framework** | **FastAPI** 0.115, **Uvicorn** 0.30, **Pydantic** v2 |
+| **API docs** | OpenAPI — `/docs`, `/redoc` when not in `production` |
+| **Database** | **PostgreSQL 16**; **SQLAlchemy** 2.0, **Alembic** |
+| **DB drivers** | **asyncpg** (async), **psycopg2** (sync / workers / CLI) |
+| **Cache & broker** | **Redis 7**; **Celery** 5.4 (JSON tasks; optional **rediss://** TLS) |
+| **Auth** | **JWT** (access + refresh), **passlib[bcrypt]**, **python-jose** |
+| **AI / ML** | **OpenAI** SDK; **LangChain** 0.2.x; **LangGraph** 0.2.x; default models **gpt-4o** / **gpt-4o-mini** (configurable) |
+| **Vector DB** | **Pinecone** client (`PINECONE_API_KEY`, `PINECONE_INDEX`) |
+| **Video / media** | **FFmpeg**, **OpenCV** headless, **yt-dlp** |
+| **Object storage** | **AWS S3** via **boto3** |
+| **Realtime** | **python-socketio** (ASGI) + **FastAPI WebSocket** (live routes) |
+| **Email / SMS-style** | **SendGrid**; **Twilio** (WhatsApp) |
+| **Payments** | **Stripe** (checkout, portal, webhooks) |
+| **PDF reports** | **ReportLab** |
+| **Logging** | **structlog** |
+| **Language — frontend** | **TypeScript**, **Node 20** (Dockerfile) |
+| **UI framework** | **Next.js** **14.2** (App Router), **React** 18 |
+| **Styling / components** | **Tailwind CSS** 3, **Radix UI**, **shadcn-style** primitives |
+| **Data & forms** | **TanStack Query** 5, **Zustand** 5, **React Hook Form**, **Zod** |
+| **Charts / player** | **Recharts**, **react-player** |
+| **Testing** | **pytest** (backend), **Jest** + **Playwright** (frontend) |
+| **Lint / format** | **ruff** (backend), **ESLint** (frontend) |
+| **Containers** | **Docker** multi-stage builds; **Docker Compose** |
+| **IaC — AWS** | **Terraform** (~> AWS provider 5): VPC, **RDS**, **ElastiCache**, **ECS**, **S3**, **CloudFront**, **SQS**, **WAF**, monitoring |
+| **Orchestration (optional)** | **Kubernetes** manifests under `k8s/` + `Makefile` targets |
+| **CI/CD** | **GitHub Actions** — `ci.yml` (lint/test), **`cd-prod.yml`** (ECR + ECS + optional CloudFront invalidation) |
 
 ---
 
-## Key Features
-
-**Autonomous Moderation Pipeline**
-Zero human intervention required for standard decisions. The LangGraph orchestrator coordinates six specialized agents and resolves a final verdict in a single pipeline run.
-
-**Configurable Policy Engine**
-Operators define rules per content category (violence, nudity, drugs, hate symbols, spam, misinformation) with per-category confidence thresholds and actions (block, flag, allow). Policies are versioned and tenant-scoped.
-
-**Live Stream Monitoring**
-Ingest and analyze live streams with WebSocket-delivered real-time alerts. Dashboard shows live feeds, stream health, and active violation banners.
-
-**Multi-Tenant RBAC**
-Admin and Operator roles. Each tenant sees only their own content, policies, and moderation results.
-
-**Audit Trail**
-Every moderation decision — automated or human — is logged with actor, timestamp, policy version, and outcome. Supports compliance export.
-
-**Webhook Integrations**
-Outbound webhooks for moderation results, violation events, stream status changes, and alert notifications. Signed payloads, retry logic, configurable endpoints.
-
----
-
-## Project Structure
+## Repository map
 
 ```
-vidshield-ai/
-├── backend/                        # Python / FastAPI application
-│   ├── app/
-│   │   ├── ai/
-│   │   │   ├── agents/             # Orchestrator, Analyzer, Checker, Extractor, Classifier, Reporter
-│   │   │   ├── chains/             # LangChain chains (moderation, insight, summary)
-│   │   │   ├── graphs/             # LangGraph workflow definitions
-│   │   │   ├── tools/              # Frame extractor, Whisper, OCR, object detector, Pinecone
-│   │   │   └── prompts/            # Prompt templates per agent
-│   │   ├── api/v1/                 # REST endpoints: auth, videos, moderation, policies, live, analytics
-│   │   ├── models/                 # SQLAlchemy ORM models
-│   │   ├── schemas/                # Pydantic request / response schemas
-│   │   ├── services/               # Business logic layer
-│   │   ├── workers/                # Celery task definitions
-│   │   └── core/                   # Security, middleware, exceptions, logging
-│   └── tests/                      # pytest: API, services, AI, workers
-├── frontend/                       # Next.js 14 application
-│   └── src/
-│       ├── app/                    # App Router pages (dashboard, videos, moderation, live)
-│       ├── components/             # UI components (video, moderation, analytics, live, layout)
-│       ├── hooks/                  # React Query hooks
-│       ├── stores/                 # Zustand state stores
-│       ├── types/                  # TypeScript interfaces
-│       └── lib/                    # API client, socket, utilities
-├── terraform/                      # Infrastructure as Code (AWS)
-│   └── modules/                    # VPC, ECS, RDS, ElastiCache, S3, CloudFront, SQS, monitoring
-├── .github/workflows/              # CI, CD staging, CD production pipelines
-├── docker-compose.yml              # Local development stack
-└── docs/                           # PRD, architecture, API spec, DB schema, deployment guide
+├── backend/                 # FastAPI app, Alembic, Celery, AI package
+│   ├── app/main.py          # FastAPI + Socket.IO ASGI (asgi_app)
+│   ├── app/api/v1/          # REST routers
+│   ├── app/workers/         # Celery tasks & routing
+│   ├── app/ai/              # Graphs, chains, agents, tools
+│   ├── alembic/versions/  # DB migrations (head: 0014_*)
+│   └── Dockerfile
+├── frontend/                # Next.js 14 (standalone output)
+│   ├── src/app/             # Routes: dashboard, videos, moderation, live, …
+│   ├── src/lib/             # API client, constants, apiOrigin (HTTPS)
+│   └── Dockerfile
+├── docker-compose.yml       # Local: postgres, redis, backend, worker, frontend
+├── docker-compose.prod.yml  # Production-oriented overrides
+├── Makefile                 # dev, test, lint, terraform, k8s helpers
+├── terraform/               # AWS modules + env tfvars
+├── k8s/                     # Optional Kubernetes deployment
+└── .github/workflows/       # CI + CD pipelines
 ```
 
 ---
 
-## Getting Started
+## AWS cloud deployment
 
-### Prerequisites
+Infrastructure-as-code lives in **`terraform/`** (modules for VPC, RDS PostgreSQL, ElastiCache Redis, ECS, S3, CloudFront, SQS, WAF, monitoring). Environment inputs are under **`terraform/environments/`** (`dev`, `staging`, `prod` tfvars).
 
-- Docker and Docker Compose
-- Node.js 20+ (for local frontend development without Docker)
-- Python 3.12+ (for local backend development without Docker)
-- An OpenAI API key
+### CI/CD pipeline (production)
 
-### Environment Setup
+The workflow **`.github/workflows/cd-prod.yml`** (manual dispatch with image tag, or semver tag `v*.*.*`) does the following:
 
-Copy the example environment files and fill in values:
+1. **Build and push** container images to **Amazon ECR** (region **`us-east-1`** in the workflow file):
+   - `…/vidshieldai-backend-prod:<tag>`
+   - `…/vidshieldai-agent-prod:<tag>` (same `backend/` context — Celery worker image)
+   - `…/vidshieldai-frontend-prod:<tag>`
+2. **Register new ECS task definitions** for API, worker, and frontend services (image tag substitution).
+3. **`aws ecs update-service`** on cluster **`vidshieldai-cluster-prod`** for:
+   - **`vidshield-prod-api`**
+   - **`vidshield-prod-worker`**
+   - **`vidshield-prod-frontend`**
+4. **Wait** for backend service stability.
+5. **Invalidate CloudFront** when repository variable **`CLOUDFRONT_DISTRIBUTION_ID_PROD`** is set.
+
+Required **GitHub secrets** (non-exhaustive; see workflow): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ECR_REGISTRY`, `NEXT_PUBLIC_API_URL`, `API_UPSTREAM_URL`, Stripe/build secrets as used in the workflow.
+
+### Terraform operations
 
 ```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
-```
-
-Minimum required variables for local development:
-
-```env
-# backend/.env
-DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/vidshield
-REDIS_URL=redis://redis:6379/0
-SECRET_KEY=your-secret-key-min-32-chars
-OPENAI_API_KEY=sk-...
-
-# frontend/.env.local
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=http://localhost:8000
-```
-
-### Run with Docker Compose
-
-```bash
-# Start all services (PostgreSQL, Redis, Backend, Celery Worker, Frontend)
-docker compose up -d
-
-# Run database migrations
-docker compose exec backend alembic upgrade head
-
-# Seed the default admin user
-docker compose exec backend python scripts/seed_admin.py
-```
-
-| Service | URL |
-|---------|-----|
-| Frontend dashboard | http://localhost:3000 |
-| Backend API | http://localhost:8000 |
-| API docs (Swagger) | http://localhost:8000/docs |
-| API docs (ReDoc) | http://localhost:8000/redoc |
-
-### Default Credentials (development only)
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@vidshield.ai | password123 |
-| Operator | operator@vidshield.ai | password123 |
-
----
-
-## Development Commands
-
-```bash
-# Start all services
-make dev
-
-# Run all tests
-make test
-
-# Run backend tests only
-make test-backend
-
-# Run linters
-make lint
-
-# Database migrations
-make db-migrate
-make db-revision MSG="add_column_to_videos"
-
-# Infrastructure
 make tf-plan ENV=dev
 make tf-apply ENV=dev
 ```
 
----
+Remote state for Terraform is configured in **`terraform/main.tf`** (S3 + DynamoDB lock); adjust bucket/table names for your AWS account before first apply.
 
-## API Reference
+### Runtime configuration on AWS
 
-All endpoints are versioned under `/api/v1/`. Authentication uses JWT bearer tokens.
+- **Backend / worker:** inject `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `CORS_ORIGINS`, `AWS_*`, `S3_BUCKET_NAME`, `OPENAI_API_KEY`, optional `PINECONE_*`, `SENDGRID_*`, `TWILIO_*`, `STRIPE_*`, `FRONTEND_URL`, etc. (see **`backend/app/config.py`** and **`backend/.env.example`**).
+- **Frontend build:** for HTTPS sites, production builds use **same-origin** API paths (`NEXT_PUBLIC_APP_ENV=production` → empty public API base in `frontend/src/lib/constants.ts`) so the browser never mixes `http` API calls on an `https` page. **Next.js rewrites** (`frontend/next.config.js`) proxy `/api/v1/*` to **`API_UPSTREAM_URL`** (internal service URL, e.g. `http://backend:8000` inside ECS, or internal ALB DNS).
 
-| Resource | Endpoint | Description |
-|----------|----------|-------------|
-| Auth | `POST /auth/login` | Obtain access + refresh tokens |
-| Videos | `GET/POST /videos` | List videos or submit for analysis |
-| Videos | `GET /videos/{id}` | Video detail with analysis status |
-| Moderation | `GET /moderation/queue` | Paginated moderation queue |
-| Moderation | `POST /moderation/queue/{id}/review` | Submit human review decision |
-| Policies | `GET/POST /policies` | List or create moderation policies |
-| Policies | `PUT/DELETE /policies/{id}` | Update or delete a policy |
-| Live | `GET/POST /live/streams` | List or register live streams |
-| Analytics | `GET /analytics/summary` | Throughput and violation summary |
-| Webhooks | `POST /webhooks` | Register outbound webhook endpoint |
-
-Full API specification: [`docs/API_SPEC.md`](docs/API_SPEC.md)
+Full step-by-step reference: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
 ---
 
-## CI / CD Pipeline
+## Local development
 
-```
-Push to feature/* branch
-        |
-        v
-  GitHub Actions CI
-  - Lint (ruff, eslint)
-  - Unit + integration tests (pytest, jest)
-  - Docker build validation
-  - Terraform validate + fmt check
-        |
-        v
-  Merge to development
-        |
-        v
-  CD Staging
-  - Build and push Docker images to ECR
-  - Deploy to ECS staging environment
-  - Run smoke tests
-        |
-        v
-  Merge to main (via PR + approval)
-        |
-        v
-  CD Production
-  - Build and push production images
-  - Blue/green deploy to ECS production
-  - CloudWatch health check gates
+### Option A — Docker Compose (recommended)
+
+```bash
+cp backend/.env.example backend/.env   # configure keys and URLs
+make dev
 ```
 
----
+Services (see **`docker-compose.yml`**):
 
-## Branching Strategy
+| Service | Purpose | Host ports (default) |
+|---------|---------|----------------------|
+| **postgres** | PostgreSQL 16 | **5432** |
+| **redis** | Redis 7 | **6380** → container 6379 |
+| **backend** | API + migrations + seed | **8000** |
+| **worker** | Celery (all product queues) | — |
+| **frontend** | Next.js | **3000** |
 
-| Branch | Purpose |
-|--------|---------|
-| `main` | Production-ready code. Protected. Requires PR and approval. |
-| `development` | Active development integration branch. |
-| `feature/*` | Feature branches. Branch from and PR back to `development`. |
-| `fix/*` | Bug fix branches. |
-| `chore/*` | Non-functional changes (deps, config, docs). |
+Compose sets `DATABASE_URL` / `REDIS_URL` for the Docker network. Set **`NEXT_PUBLIC_MOCK_API`** to **`"false"`** in compose if you want the UI to call the real backend via Next rewrites instead of mock routes.
 
-Commit convention: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`
+### Option B — bare metal
 
----
+**Backend**
 
-## Security
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+alembic upgrade head
+uvicorn app.main:asgi_app --reload --host 0.0.0.0 --port 8000
+```
 
-- All secrets managed via AWS Secrets Manager in production; `.env` files for local development (gitignored).
-- JWT authentication with short-lived access tokens and refresh token rotation.
-- Input validation and sanitization on all API boundaries.
-- Rate limiting on authentication and sensitive endpoints.
-- CORS restricted to configured origins.
-- Prompt injection resistance: AI tool inputs are validated before execution.
-- Audit logs for all moderation decisions and admin actions.
+**Frontend**
 
----
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-## Monitoring and Observability
-
-| Tool | Purpose |
-|------|---------|
-| CloudWatch | Infrastructure metrics, ECS task health, alarm thresholds |
-| Prometheus + Grafana | Application-level metrics: request rate, latency, queue depth |
-| Sentry | Error tracking and alerting for both backend and frontend |
-| Structured logging | `structlog` with JSON output; request ID propagation across services |
+Use **`NEXT_PUBLIC_API_URL=http://localhost:8000`** (development) so the dev server can reach the API, unless you rely on same-origin mocks.
 
 ---
 
-## Roadmap
+## Makefile & tooling
 
-- [ ] Mobile SDK for iOS and Android (read-only dashboard + alert push notifications)
-- [ ] Batch moderation API for high-volume offline processing
-- [ ] Custom fine-tuned classifiers per tenant use case
-- [ ] CSAM hash-matching integration (PhotoDNA or equivalent)
-- [ ] Video similarity deduplication using Pinecone vector search
-- [ ] Self-serve tenant onboarding and billing portal
+| Target | Description |
+|--------|-------------|
+| `make dev` | `docker compose up --build` |
+| `make test` | Backend pytest + frontend Jest |
+| `make lint` | Ruff + ESLint |
+| `make db-migrate` | `alembic upgrade head` |
+| `make k8s-apply` | Apply manifests under `k8s/` (see Makefile for variables) |
 
 ---
 
-## Contributing
+## API & realtime
 
-1. Fork the repository and create your branch from `development`.
-2. Follow the branching and commit conventions described above.
-3. Ensure all tests pass and linting is clean before opening a PR.
-4. Open a pull request targeting `development` with a clear description of changes.
-5. PRs require at least one approval before merging.
+| Surface | Path / notes |
+|---------|----------------|
+| **REST** | **`/api/v1/...`** — see **[docs/API_SPEC.md](docs/API_SPEC.md)** |
+| **Health** | **`GET /health`** |
+| **OpenAPI** | **`/docs`**, **`/redoc`** when `APP_ENV` ≠ `production` |
+| **Socket.IO** | **`/socket.io/`** (wrapped ASGI app) |
+| **WebSocket (live)** | Under **`/api/v1/live/...`** per `live` router |
 
-See [`git-branching-guide.md`](git-branching-guide.md) for detailed workflow documentation.
+Successful JSON responses use the **`{ "data": ... }`** envelope (see `DataWrapperMiddleware` in the backend).
+
+---
+
+## Documentation
+
+| Document | Description |
+|----------|-------------|
+| [docs/PRD.md](docs/PRD.md) | Product scope as implemented |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Deep dive: middleware, workers, security |
+| [docs/API_SPEC.md](docs/API_SPEC.md) | Endpoint catalog and error conventions |
+| [docs/DB_SCHEMA.md](docs/DB_SCHEMA.md) | Tables, columns, migrations |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker, ECS, Terraform, Kubernetes, secrets |
 
 ---
 
 ## License
 
-This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for details.
-
----
-
-## Acknowledgements
-
-Built with [FastAPI](https://fastapi.tiangolo.com/), [LangGraph](https://langchain-ai.github.io/langgraph/), [Next.js](https://nextjs.org/), and [OpenAI](https://openai.com/).
+This project is intended to be used under the **MIT License**. See the **[LICENSE](LICENSE)** file at the repository root when present.
