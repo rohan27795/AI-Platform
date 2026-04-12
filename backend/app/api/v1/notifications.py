@@ -403,3 +403,73 @@ async def send_notification(
 )
 async def list_event_types() -> dict:
     return {"event_types": NOTIFICATION_EVENT_TYPES}
+
+
+# ── POST /notifications/test ──────────────────────────────────────────────────
+
+
+@router.post(
+    "/test",
+    summary="Send a test notification to yourself (email or whatsapp)",
+)
+async def test_notification(
+    channel: str,
+    current_user: CurrentUser,
+) -> dict:
+    """
+    Fire a test notification synchronously to the calling user.
+
+    Runs the delivery task in-process (no Celery queue) and returns the result
+    or the exact error — useful for verifying SendGrid / Twilio credentials and
+    sender configuration without needing to upload a video.
+
+    Query params:
+        channel: "email" | "whatsapp"
+
+    Requirements:
+        - email:    user must have an email address (always true after registration)
+        - whatsapp: user must have whatsapp_number set in their profile (E.164)
+    """
+    from app.services.email_service import EmailService
+    from app.services.whatsapp_service import WhatsAppService
+
+    if channel == "email":
+        if not current_user.email:
+            return {"sent": False, "error": "No email address on your account"}
+        try:
+            svc = EmailService()
+            result = svc.send_moderation_complete(
+                to_email=current_user.email,
+                user_name=current_user.name or current_user.email,
+                video_title="Test Video — notification check",
+                status="approved",
+                report_url=None,
+            )
+            logger.info("test_email_sent", user_id=str(current_user.id), **result)
+            return {"sent": True, "channel": "email", "to": current_user.email, **result}
+        except Exception as exc:
+            logger.error("test_email_failed", user_id=str(current_user.id), error=str(exc))
+            return {"sent": False, "channel": "email", "error": str(exc)}
+
+    elif channel == "whatsapp":
+        if not current_user.whatsapp_number:
+            return {
+                "sent": False,
+                "error": "No WhatsApp number on your account. "
+                         "Add it in Dashboard → Profile (E.164 format, e.g. +919876543210).",
+            }
+        try:
+            svc = WhatsAppService()
+            result = svc.send_moderation_complete(
+                to_number=current_user.whatsapp_number,
+                user_name=current_user.name or current_user.email,
+                video_title="Test Video — notification check",
+                status="approved",
+            )
+            logger.info("test_whatsapp_sent", user_id=str(current_user.id), **result)
+            return {"sent": True, "channel": "whatsapp", "to": current_user.whatsapp_number, **result}
+        except Exception as exc:
+            logger.error("test_whatsapp_failed", user_id=str(current_user.id), error=str(exc))
+            return {"sent": False, "channel": "whatsapp", "error": str(exc)}
+
+    return {"sent": False, "error": f"Unknown channel '{channel}'. Use 'email' or 'whatsapp'."}
