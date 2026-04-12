@@ -99,17 +99,16 @@ celery_app.conf.update(
     },
 )
 
-celery_app.autodiscover_tasks(
-    [
-        "app.workers.video_tasks",
-        "app.workers.moderation_tasks",
-        "app.workers.analytics_tasks",
-        "app.workers.cleanup_tasks",
-        "app.workers.report_tasks",
-        "app.workers.notification_tasks",
-        "app.workers.stream_tasks",
-    ]
-)
+# Explicitly import task modules so Celery registers them on worker startup.
+# autodiscover_tasks() appends ".tasks" to each entry, which does not match
+# our module layout — direct imports are the reliable alternative.
+import app.workers.analytics_tasks  # noqa: E402, F401
+import app.workers.cleanup_tasks  # noqa: E402, F401
+import app.workers.moderation_tasks  # noqa: E402, F401
+import app.workers.notification_tasks  # noqa: E402, F401
+import app.workers.report_tasks  # noqa: E402, F401
+import app.workers.stream_tasks  # noqa: E402, F401
+import app.workers.video_tasks  # noqa: E402, F401
 
 # ── Structured logging signals ─────────────────────────────────────────────────
 
