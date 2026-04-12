@@ -144,7 +144,7 @@ export function Integrations() {
             <div className="text-slate-400 text-sm">
               Subscribe to live stream status and moderation queue updates via{' '}
               <code className="text-blue-300 font-mono text-xs bg-blue-900/30 px-1.5 py-0.5 rounded">
-                wss://api.vidshield.ai/ws/live/&#123;stream_id&#125;
+                wss://www.orionvexa.ca/ws/live/&#123;stream_id&#125;
               </code>{' '}
               for sub-second latency notifications.
             </div>

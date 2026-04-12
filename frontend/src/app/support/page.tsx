@@ -161,7 +161,7 @@ export default function SupportPage() {
                 <span className="text-white font-semibold text-sm">Other channels</span>
               </div>
               <div className="space-y-1.5 text-sm">
-                <div className="text-slate-400">Email: <a href="mailto:support@vidshield.ai" className="text-blue-400">support@vidshield.ai</a></div>
+                <div className="text-slate-400">Email: <a href="mailto:support@orionvexa.ca" className="text-blue-400">support@orionvexa.ca</a></div>
                 <div className="text-slate-400">Phone: <span className="text-white">1-888-843-4357</span></div>
               </div>
             </div>
