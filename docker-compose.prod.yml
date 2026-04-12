@@ -34,6 +34,8 @@ services:
       PINECONE_API_KEY: ${PINECONE_API_KEY}
       SENTRY_DSN: ${SENTRY_DSN}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      # Required behind ALB/CloudFront so Starlette/FastAPI redirects use https://
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
     command: >
       sh -c "alembic upgrade head &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4"
@@ -49,7 +51,11 @@ services:
       CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
       SECRET_KEY: ${SECRET_KEY}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-    command: celery -A app.workers.celery_app worker --loglevel=warning --concurrency=4
+    # Must match task_routes in celery_app.py (default queue "celery" alone will not
+    # drain video|moderation|notifications|… queues).
+    command: >
+      celery -A app.workers.celery_app worker --loglevel=warning --concurrency=4
+      --queues video,moderation,analytics,cleanup,reports,notifications,streams
 
   frontend:
     restart: always

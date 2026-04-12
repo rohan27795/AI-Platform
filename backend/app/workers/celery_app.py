@@ -8,8 +8,9 @@ and exposes a sync SQLAlchemy session factory for use in worker tasks.
 Usage:
     from app.workers.celery_app import celery_app, sync_session
 
-Worker startup:
-    celery -A app.workers.celery_app worker --queues video,moderation,analytics,cleanup
+Worker startup (listen on every routed queue; required in production):
+    celery -A app.workers.celery_app worker \\
+      --queues video,moderation,analytics,cleanup,reports,notifications,streams
 """
 
 from __future__ import annotations
