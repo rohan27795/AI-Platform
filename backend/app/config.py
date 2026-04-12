@@ -73,7 +73,7 @@ class Settings(BaseSettings):
 
     # ── SendGrid (Email notifications) ───────────────────────
     SENDGRID_API_KEY: str = ""
-    SENDGRID_FROM_EMAIL: str = "noreply@vidshield.ai"
+    SENDGRID_FROM_EMAIL: str = "noreply@orionvexa.ca"
     SENDGRID_FROM_NAME: str = "VidShield AI"
 
     # ── Twilio (WhatsApp notifications) ──────────────────────
