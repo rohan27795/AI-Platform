@@ -88,7 +88,9 @@ export default function ReportsPage() {
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery<JobsResponse>({
     queryKey: ['report-jobs', statusFilter, page],
     queryFn: () =>
-      apiClient.get<JobsResponse>(`/reports`, {
+      // Trailing slash matches FastAPI route and avoids 307 → http:// mixed-content
+      // when reverse proxies do not rewrite Location (see FORWARDED_ALLOW_IPS).
+      apiClient.get<JobsResponse>(`/reports/`, {
         params: {
           page,
           page_size: 20,

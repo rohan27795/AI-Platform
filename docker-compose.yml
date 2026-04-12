@@ -51,6 +51,8 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
       CORS_ORIGINS: '["http://localhost:3000","http://localhost:3001"]'
+      # Uvicorn: trust X-Forwarded-Proto from ALB/NGINX so redirects use https://
+      FORWARDED_ALLOW_IPS: "*"
     depends_on:
       postgres:
         condition: service_healthy
