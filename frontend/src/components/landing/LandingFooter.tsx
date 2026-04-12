@@ -153,14 +153,16 @@ export function LandingFooter() {
             {/* Social links */}
             <div className="flex items-center gap-3 mb-6">
               {[
-                { icon: Github, href: '#', label: 'GitHub' },
-                { icon: Twitter, href: '#', label: 'Twitter / X' },
-                { icon: Linkedin, href: '#', label: 'LinkedIn' },
+                { icon: Github, href: 'https://github.com/anulsasidharan', label: 'GitHub' },
+                { icon: Twitter, href: 'https://x.com/AnuLSasidharan', label: 'Twitter / X' },
+                { icon: Linkedin, href: 'https://www.linkedin.com/in/anulsasidharan/', label: 'LinkedIn' },
               ].map(({ icon: Icon, href, label }) => (
                 <a
                   key={label}
                   href={href}
                   aria-label={label}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-8 h-8 bg-slate-800 hover:bg-slate-700 border border-slate-700/60 rounded-lg flex items-center justify-center transition-colors"
                 >
                   <Icon size={15} className="text-slate-400" />
