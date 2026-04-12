@@ -456,7 +456,7 @@ async def test_notification(
             return {
                 "sent": False,
                 "error": "No WhatsApp number on your account. "
-                         "Add it in Dashboard → Profile (E.164 format, e.g. +919876543210).",
+                "Add it in Dashboard → Profile (E.164 format, e.g. +919876543210).",
             }
         try:
             svc = WhatsAppService()
@@ -467,7 +467,12 @@ async def test_notification(
                 status="approved",
             )
             logger.info("test_whatsapp_sent", user_id=str(current_user.id), **result)
-            return {"sent": True, "channel": "whatsapp", "to": current_user.whatsapp_number, **result}
+            return {
+                "sent": True,
+                "channel": "whatsapp",
+                "to": current_user.whatsapp_number,
+                **result,
+            }
         except Exception as exc:
             logger.error("test_whatsapp_failed", user_id=str(current_user.id), error=str(exc))
             return {"sent": False, "channel": "whatsapp", "error": str(exc)}
