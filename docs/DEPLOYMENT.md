@@ -75,7 +75,7 @@ make clean        # down -v --remove-orphans
 - Removes public DB/Redis ports.
 - Injects secrets and URLs from host environment (`DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, AWS keys, OpenAI, Pinecone, Sentry, `CORS_ORIGINS`, Stripe-related vars as applicable).
 - **Backend command in file:** `uvicorn app.main:app --workers 4` (differs from Dockerfile default `asgi_app` — operators should align on one entrypoint for Socket.IO needs).
-- **Worker command:** `celery -A app.workers.celery_app worker` without explicit queues (uses defaults from invoked tasks / routing).
+- **Worker command:** must pass **`--queues video,moderation,analytics,cleanup,reports,notifications,streams`**. The app routes tasks to named queues (see `backend/app/workers/celery_app.py` `task_routes`); a worker that only listens on the default `celery` queue will **never** run notification, video, or moderation tasks.
 - **Frontend build args:** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL`, `API_UPSTREAM_URL`, `NEXT_PUBLIC_MOCK_API=false`.
 
 **Makefile:**
@@ -171,6 +171,7 @@ make tf-apply ENV=dev
 Set at minimum (names from `backend/app/config.py`):
 
 - `APP_ENV=production`, `DEBUG=false`
+- **`FORWARDED_ALLOW_IPS`** — set to **`*`** (or your VPC / ALB subnet CIDRs) on the **API** container. Uvicorn only applies `X-Forwarded-Proto` / `X-Forwarded-For` from trusted hops; the default is `127.0.0.1`, which is wrong behind an ALB, so slash redirects (e.g. `/api/v1/reports` → `/api/v1/reports/`) can incorrectly use `http://` in `Location` and cause **mixed content** from the browser.
 - `DATABASE_URL`, `REDIS_URL` (Celery URLs derived if omitted)
 - `SECRET_KEY` (strong random)
 - `CORS_ORIGINS` JSON list matching browser origins
@@ -180,6 +181,13 @@ Set at minimum (names from `backend/app/config.py`):
 - `STRIPE_*` + dashboard webhook URL → `https://<api-host>/api/v1/billing/webhook`
 - `FRONTEND_URL` for links in emails/password reset
 - `SENTRY_DSN` optional
+
+**Email / WhatsApp troubleshooting (AWS):**
+
+1. **ECS worker command:** the worker container must consume all routed queues (see `docker-compose.yml` `worker.command`). If the worker only runs `celery … worker` with no `--queues`, messages on `notifications`, `video`, `moderation`, etc. are never consumed.
+2. **Secrets on both tasks:** forgot-password and reset-confirmation emails are sent **from the API** (`EmailService` in `auth.py`). Moderation and password-changed alerts are sent **from Celery** (`notification_tasks.py`). Inject `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`, and Twilio vars into **both** the API and worker task definitions (or a shared secret) so each process can reach the providers.
+3. **WhatsApp on violations:** `_notify_moderation_complete` only adds the `whatsapp` channel when status is `FLAGGED` or `REJECTED`, and the user must have `whatsapp_number` set (`notification_dispatcher`).
+4. **CloudWatch:** search API logs for `forgot_password_email_failed`; worker logs for `send_email_task_failed` / `celery_task_failed`.
 
 Frontend build-time:
 
