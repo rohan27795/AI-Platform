@@ -3,7 +3,7 @@ import { Code2, Key, Lock, Zap, Copy, ChevronRight } from 'lucide-react';
 import { Navbar } from '@/components/landing/Navbar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 
-const BASE_URL = 'https://api.vidshield.ai/api/v1';
+const BASE_URL = 'https://www.orionvexa.ca/api/v1';
 
 const endpoints = [
   {

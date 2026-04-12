@@ -166,7 +166,7 @@ export default function DeveloperPortalPage() {
           <div className="bg-slate-900 border border-slate-800/60 rounded-2xl p-6">
             <h3 className="text-white font-semibold mb-4">API base URL</h3>
             <div className="bg-slate-800 border border-slate-700/60 rounded-xl px-4 py-3 mb-3">
-              <code className="text-emerald-400 text-sm">https://api.vidshield.ai/api/v1</code>
+              <code className="text-emerald-400 text-sm">https://www.orionvexa.ca/api/v1</code>
             </div>
             <p className="text-slate-500 text-sm">
               All endpoints are versioned under <code className="text-slate-400">/api/v1</code>.

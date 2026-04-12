@@ -32,7 +32,7 @@ const contactMethods = [
   {
     icon: Mail,
     title: 'General Inquiries',
-    value: 'hello@vidshield.ai',
+    value: 'hello@orionvexa.ca',
     sub: undefined,
     note: 'We respond within 1 business day',
     color: 'emerald',
@@ -40,7 +40,7 @@ const contactMethods = [
   {
     icon: MessageSquare,
     title: 'Enterprise Sales',
-    value: 'enterprise@vidshield.ai',
+    value: 'enterprise@orionvexa.ca',
     sub: undefined,
     note: 'Custom pricing & SLAs',
     color: 'amber',
@@ -168,7 +168,7 @@ export default function ContactPage() {
                 <Mail size={16} className="text-blue-400 shrink-0" />
                 <div>
                   <div className="text-white text-sm font-medium">Corporate Email</div>
-                  <div className="text-slate-400 text-sm">info@vidshield.ai</div>
+                  <div className="text-slate-400 text-sm">info@orionvexa.ca</div>
                 </div>
               </div>
 
@@ -205,10 +205,10 @@ export default function ContactPage() {
                 Press kit, product screenshots, executive interviews, and logo assets:
               </p>
               <a
-                href="mailto:press@vidshield.ai"
+                href="mailto:press@orionvexa.ca"
                 className="text-blue-400 text-sm hover:text-blue-300 transition-colors"
               >
-                press@vidshield.ai
+                press@orionvexa.ca
               </a>
             </div>
 
@@ -218,10 +218,10 @@ export default function ContactPage() {
                 Interested in becoming a technology or reseller partner?
               </p>
               <a
-                href="mailto:partners@vidshield.ai"
+                href="mailto:partners@orionvexa.ca"
                 className="text-blue-400 text-sm hover:text-blue-300 transition-colors"
               >
-                partners@vidshield.ai
+                partners@orionvexa.ca
               </a>
             </div>
           </div>

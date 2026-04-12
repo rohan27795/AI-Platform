@@ -90,7 +90,7 @@ export function Hero() {
               <div className="w-3 h-3 rounded-full bg-yellow-400/70" />
               <div className="w-3 h-3 rounded-full bg-green-400/70" />
               <div className="ml-4 flex-1 bg-slate-700/50 rounded-md h-6 flex items-center px-3">
-                <span className="text-slate-400 text-xs">app.vidshield.ai/dashboard</span>
+                <span className="text-slate-400 text-xs">www.orionvexa.ca/dashboard</span>
               </div>
             </div>
             {/* Mock Dashboard */}
